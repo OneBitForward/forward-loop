@@ -48,6 +48,7 @@ test('the inbox supports a complete browser review and rejects a stale form', as
 
   const response = await fetch(origin + path);
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(response.headers.get('referrer-policy'), 'same-origin');
   const page = await response.text();
   assert.match(page, /Evidence \(1\)/);
   assert.match(page, /&lt;script&gt;/);
