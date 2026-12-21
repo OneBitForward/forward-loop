@@ -139,7 +139,9 @@ export function designSystem(sharedStyles) {
                 <label for="sample-title">Proposal title</label>
                 <input id="sample-title" type="text" value="Clarify the time picker">
                 <label for="sample-filter">Decision filter</label>
-                <select id="sample-filter"><option>All decisions</option><option>Needs decision</option><option>Approved</option><option>Declined</option></select>
+                <span class="select-field">
+                  <select id="sample-filter"><option>All decisions</option><option>Needs decision</option><option>Approved</option><option>Declined</option></select>
+                </span>
                 <label for="sample-reason">Reason</label>
                 <textarea id="sample-reason" rows="2" placeholder="Add a reason"></textarea>
                 <label for="sample-locked">Locked revision</label>

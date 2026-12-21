@@ -124,6 +124,8 @@ test('the design system is linked from the dashboard and previews the live token
   assert.doesNotMatch(content, /undefined/i);
   assert.match(content, /<button type="submit" class="secondary">/);
   assert.match(content, /<button type="submit" disabled>/);
+  assert.match(content, /<span class="select-field">\s*<select id="sample-filter">/);
+  assert.match(css, /\.select-field::after\s*\{[^}]*inset-inline-end: var\(--space-4\)[^}]*pointer-events: none/);
   assert.match(content, /<details class="evidence">/);
 });
 
