@@ -9,11 +9,39 @@ const colors = {
   'negative-surface': 'Declined fill', 'negative-text': 'Declined text',
 };
 
-function colorGuide(tokens) {
-  const values = Object.entries(colors).map(([name, role]) => {
-    const [, light, dark] = tokens.get(name).match(/^light-dark\((#\w+),\s*(#\w+)\)$/);
-    return { name, role, light, dark };
-  });
+function tokensFrom(css) {
+  return new Map(Array.from(css.matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm),
+    ([, name, value]) => [name, value.trim()]));
+}
+
+function palettePicker(palettes) {
+  return `<section id="palettes">
+    <h2 id="palette-title">Product palettes</h2>
+    <div class="palette-grid" role="radiogroup" aria-labelledby="palette-title">
+      ${palettes.map(({ id }, index) => `<label class="palette-option" data-palette="${id}">
+        <span class="palette-strip" aria-hidden="true">
+          ${['brand', 'accent', 'muted', 'line', 'background'].map(name => `<span class="swatch-${name}"></span>`).join('')}
+        </span>
+        <span class="palette-label">
+          <input type="radio" name="palette" id="palette-${id}" value="${id}"${index === 0 ? ' checked' : ''}>
+          ${id.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' + ')}
+        </span>
+      </label>`).join('')}
+    </div>
+  </section>`;
+}
+
+function colorGuide(tokens, palettes) {
+  // Keep the hex values selectable, including when switching palettes without scripts.
+  function hex(name, mode) {
+    const value = source => source.get(name).match(/^light-dark\((#\w+),\s*(#\w+)\)$/)[mode];
+    if (tokens.has(name)) return value(tokens);
+    return palettes.map(({ id, values }) =>
+      `<span class="palette-value value-${id}">${value(values)}</span>`).join('');
+  }
+  const values = Object.entries(colors).map(([name, role]) => ({
+    name, role, light: hex(name, 1), dark: hex(name, 2),
+  }));
   return `<ul class="swatches">${values.slice(0, 6).map(({ name, role, light, dark }) => `
     <li><span class="swatch swatch-${name}"></span><strong>${role}</strong>
       <code class="light-value">${light}</code><code class="dark-value">${dark}</code>
@@ -33,12 +61,15 @@ function colorGuide(tokens) {
 }
 
 export function designSystem(sharedStyles) {
-  const tokens = new Map(Array.from(sharedStyles.matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm),
-    ([, name, value]) => [name, value.trim()]));
+  const tokens = tokensFrom(sharedStyles.match(/:root\s*\{([^}]+)\}/)[1]);
+  const palettes = Array.from(sharedStyles.matchAll(/\[data-palette="([a-z-]+)"\]\s*\{([^}]+)\}/g),
+    ([, id, declarations]) => ({ id, declarations, values: tokensFrom(declarations) }));
   const sizes = [...tokens].filter(([name]) => name.startsWith('space-') || name.startsWith('radius-'));
   const spacing = sizes.map(([name, value]) => `<div class="sample-${name}">
     <dt><code>--${name}</code></dt><dd>${escape(value)}</dd></div>`).join('');
   const styles = [
+    ...palettes.map(({ id, declarations }) => `:root:has(#palette-${id}:checked) {${declarations}}
+      :root:has(#palette-${id}:checked) .value-${id} { display: inline; }`),
     ...Object.keys(colors).map(name => `.swatch-${name} { background-color: var(--${name}); }`),
     ...sizes.map(([name]) => `.sample-${name}::after { ${name.startsWith('space-') ? 'width' : 'border-radius'}: var(--${name}); }`),
   ].join('\n');
@@ -47,7 +78,7 @@ export function designSystem(sharedStyles) {
     <div class="guide">
       <nav class="guide-nav" aria-label="Design system sections">
         <h2>Foundations</h2>
-        <a href="#branding">Brand</a><a href="#colors">Color</a>
+        <a href="#palettes">Palettes</a><a href="#branding">Brand</a><a href="#colors">Color</a>
         <a href="#type">Typography</a><a href="#spacing">Spacing</a>
         <h2>Components</h2>
         <a href="#controls">Controls</a><a href="#patterns">Review patterns</a>
@@ -55,8 +86,9 @@ export function designSystem(sharedStyles) {
       <div>
         <header class="guide-intro">
           <h1>Design system</h1>
-          <p>Forward Loop follows your system theme. Use the header to preview this page in light or dark.</p>
+          <p>Choose a palette to preview the whole guide. Switch between light and dark in the header.</p>
         </header>
+        ${palettePicker(palettes)}
         <section id="branding">
           <h2>Brand</h2>
           <div class="brand-board">
@@ -67,7 +99,7 @@ export function designSystem(sharedStyles) {
 
         <section id="colors">
           <h2>Color</h2>
-          ${colorGuide(tokens)}
+          ${colorGuide(tokens, palettes)}
         </section>
 
         <section id="type">

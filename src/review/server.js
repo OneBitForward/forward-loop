@@ -68,7 +68,7 @@ export function createReviewServer(store) {
         return reply(response, 200, guide.page);
       }
       if (request.method === 'GET' && request.url === '/design-system/themes') {
-        response.writeHead(302, { ...securityHeaders, Location: '/design-system#colors' });
+        response.writeHead(302, { ...securityHeaders, Location: '/design-system#palettes' });
         return response.end();
       }
       const match = route.exec(request.url);

@@ -142,36 +142,61 @@ test('all pages offer a system, light and dark preview without scripts or underl
   assert.doesNotMatch(css, /text-decoration[^;]*underline/);
   const oldLink = await fetch(origin + '/design-system/themes', { redirect: 'manual' });
   assert.equal(oldLink.status, 302);
-  assert.equal(oldLink.headers.get('location'), '/design-system#colors');
+  assert.equal(oldLink.headers.get('location'), '/design-system#palettes');
 });
 
-test('both themes preserve text, field and keyboard focus contrast', async context => {
+test('the guide offers every product palette and opens on Ember', async context => {
   const { origin } = await startReview(context);
   const css = await (await fetch(origin + '/review.css')).text();
-  const colors = [...css.matchAll(/--([a-z-]+): light-dark\((#\w+), (#\w+)\);/g)];
-  function luminance(hex) {
-    const [r, g, b] = hex.slice(1).match(/../g).map(channel => {
-      const value = Number.parseInt(channel, 16) / 255;
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  }
-  for (const [mode, index] of [['light', 2], ['dark', 3]]) {
-    const values = new Map(colors.map(match => [match[1], luminance(match[index])]));
-    function check(foreground, background, minimum = 4.5) {
-      const a = values.get(foreground);
-      const b = values.get(background);
-      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-      assert.ok(ratio >= minimum, `${mode} ${foreground} on ${background} has contrast ${ratio}`);
-    }
-    for (const surface of ['background', 'surface', 'surface-subtle']) {
-      check('text', surface);
-      check('muted', surface);
-      check('focus', surface, 3);
-      check('border', surface, 3);
-    }
-    check('accent-text', 'accent');
-    check('accent-text', 'accent-hover');
-    for (const name of ['pending', 'positive', 'negative']) check(`${name}-text`, `${name}-surface`);
+  const page = await (await fetch(origin + '/design-system')).text();
+  const palettes = [...css.matchAll(/\[data-palette="([a-z-]+)"\]/g)].map(match => match[1]);
+  assert.deepEqual(palettes, [
+    'ember', 'lagoon', 'iris', 'saffron', 'raspberry', 'glacier', 'cobalt-citrus', 'forest-lime', 'plum-coral',
+  ]);
+  assert.match(page, /name="palette" id="palette-ember" value="ember" checked/);
+  for (const id of palettes) {
+    assert.ok(page.includes(`id="palette-${id}"`));
+    assert.ok(css.includes(`:root:has(#palette-${id}:checked)`));
   }
 });
+
+test('each palette preserves text, field and keyboard focus contrast in both modes', async context => {
+  const { origin } = await startReview(context);
+  const css = await (await fetch(origin + '/review.css')).text();
+  const common = css.match(/:root\s*\{([^}]+)\}/)[1];
+  const palettes = [...css.matchAll(/\[data-palette="([a-z-]+)"\]\s*\{([^}]+)\}/g)];
+  assert.ok(palettes.length);
+  for (const [, id, declarations] of palettes) {
+    const colors = [...(common + declarations).matchAll(/--([a-z-]+): light-dark\((#\w+), (#\w+)\);/g)];
+    for (const [mode, index] of [['light', 2], ['dark', 3]]) {
+      const values = new Map(colors.map(match => [match[1], luminance(match[index])]));
+      checkContrast(values, `${id} ${mode}`);
+    }
+  }
+});
+
+function luminance(hex) {
+  const [r, g, b] = hex.slice(1).match(/../g).map(channel => {
+    const value = Number.parseInt(channel, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function checkContrast(values, mode) {
+  function check(foreground, background, minimum = 4.5) {
+    const a = values.get(foreground);
+    const b = values.get(background);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    assert.ok(ratio >= minimum, `${mode} ${foreground} on ${background} has contrast ${ratio}`);
+  }
+  for (const surface of ['background', 'surface', 'surface-subtle']) {
+    check('text', surface);
+    check('muted', surface);
+    check('focus', surface, 3);
+    check('border', surface, 3);
+  }
+  check('accent-text', 'accent');
+  check('accent-text', 'accent-hover');
+  for (const name of ['pending', 'positive', 'negative']) check(`${name}-text`, `${name}-surface`);
+}
