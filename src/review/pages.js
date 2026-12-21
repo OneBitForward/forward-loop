@@ -21,7 +21,10 @@ function layout(title, content) {
   <a class="skip" href="#content">Skip to content</a>
   <header class="masthead">
     <nav class="wrap masthead-inner" aria-label="Main">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Forward Loop</a>
+      <a class="brand" href="/" aria-label="Forward Loop home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="wordmark">Forward Loop</span>
+      </a>
       <span class="master-brand">OneBit Forward</span>
     </nav>
   </header>
