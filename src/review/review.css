@@ -33,7 +33,7 @@
 }
 
 .wordmark {
-  font: 700 clamp(1.375rem, 3.5vw, 1.625rem)/1.2 Georgia, serif;
+  font: 700 clamp(1.375rem, 3.5vw, 1.625rem)/1.2 gdsherpa, "gdsherpaVF4 fallback", Helvetica, Arial, sans-serif;
 }
 
 .brand-mark {
