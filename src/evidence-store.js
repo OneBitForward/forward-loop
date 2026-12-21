@@ -399,7 +399,8 @@ export class EvidenceStore {
   listProposals() {
     return this.#database.prepare(`
       SELECT p.id, p.project_id AS projectId, projects.name AS projectName,
-        json_extract(r.draft, '$.title') AS title, r.revision, d.outcome
+        json_extract(r.draft, '$.title') AS title, json_extract(r.draft, '$.scope') AS scope,
+        json_array_length(r.draft, '$.evidence') AS evidenceCount, r.revision, d.outcome
       FROM proposals p
       JOIN projects ON projects.id = p.project_id
       JOIN proposal_revisions r ON r.proposal_id = p.id AND r.revision = (

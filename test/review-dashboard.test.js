@@ -46,6 +46,8 @@ test('the inbox supports a complete browser review and rejects a stale form', as
   const inbox = await (await fetch(origin)).text();
   assert.ok(inbox.includes(`href="${path}"`));
 
+  assert.match(inbox, /Offer both times/);
+  assert.match(inbox, /Evidence \(1\)/);
   const response = await fetch(origin + path);
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(response.headers.get('referrer-policy'), 'same-origin');
@@ -65,6 +67,8 @@ test('the inbox supports a complete browser review and rejects a stale form', as
   const comparison = await (await fetch(origin + path)).text();
   assert.match(comparison, /Revision 2 · Current/);
   assert.match(comparison, /Revision 1/);
+  assert.match(comparison, /Compare with revision 1/);
+  assert.match(comparison, /id="comparison"/);
   assert.match(comparison, /Reduce the scope/);
   assert.match(comparison, /Clarify the time labels/);
 
@@ -113,27 +117,89 @@ test('the design system is linked from the dashboard and previews the live token
   assert.match(content, /<h1>Design system<\/h1>/);
   assert.match(content, /<code>--accent<\/code>/);
   const css = await (await fetch(origin + '/review.css')).text();
-  const [, accent] = css.match(/--accent:\s*(#[\da-f]+);/i);
-  assert.ok(content.includes(accent));
+  for (const [, token, light, dark] of css.matchAll(/--([a-z-]+): light-dark\((#\w+), (#\w+)\);/g)) {
+    assert.ok(content.includes(`<code>--${token}</code>`));
+    assert.ok(content.includes(light) && content.includes(dark));
+  }
   assert.doesNotMatch(content, /undefined/i);
   assert.match(content, /<button type="submit" class="secondary">/);
   assert.match(content, /<button type="submit" disabled>/);
   assert.match(content, /<details class="evidence">/);
 });
 
-test('palette previews offer three light/dark pairs and keep candidate colors out of the default guide', async context => {
-  const { origin } = await startReview(context);
-  const guide = await (await fetch(origin + '/design-system')).text();
-  assert.match(guide, /href="\/design-system\/themes"/);
-  assert.match(guide, /#176455/);
-  assert.doesNotMatch(guide, /#2448c6/);
-
-  const response = await fetch(origin + '/design-system/themes');
-  assert.equal(response.status, 200);
-  const previews = await response.text();
-  assert.equal((previews.match(/class="theme-preview theme-/g) ?? []).length, 6);
-  assert.equal((previews.match(/name="typeface"/g) ?? []).length, 3);
-  assert.match(previews, /theme-cobalt-light/);
-  assert.match(previews, /theme-forest-dark/);
-  assert.match(previews, /theme-plum-dark/);
+test('all pages offer a system, light and dark preview without scripts or underlines', async context => {
+  const { origin, path } = await startReview(context);
+  for (const route of ['/', '/design-system', path]) {
+    const page = await (await fetch(origin + route)).text();
+    assert.match(page, /name="appearance" value="system" aria-label="system" checked/);
+    assert.match(page, /name="appearance" value="light"/);
+    assert.match(page, /name="appearance" value="dark"/);
+    assert.doesNotMatch(page, /<script/i);
+  }
+  const css = await (await fetch(origin + '/review.css')).text();
+  assert.match(css, /color-scheme: light dark/);
+  assert.match(css, /:where\(a, button\)\s*\{[^}]*text-decoration: none/);
+  assert.doesNotMatch(css, /text-decoration[^;]*underline/);
+  const oldLink = await fetch(origin + '/design-system/themes', { redirect: 'manual' });
+  assert.equal(oldLink.status, 302);
+  assert.equal(oldLink.headers.get('location'), '/design-system#palettes');
 });
+
+test('the guide offers every product palette and opens on Ember', async context => {
+  const { origin } = await startReview(context);
+  const css = await (await fetch(origin + '/review.css')).text();
+  const page = await (await fetch(origin + '/design-system')).text();
+  const palettes = [...css.matchAll(/\[data-palette="([a-z-]+)"\]/g)].map(match => match[1]);
+  assert.deepEqual(palettes, [
+    'ember', 'lagoon', 'iris', 'saffron', 'raspberry', 'glacier', 'cobalt-citrus', 'forest-lime', 'plum-coral',
+  ]);
+  assert.match(css, /\.mark-tile \.brand-mark\s*\{[^}]*color: var\(--brand-mark\)/);
+  assert.match(page, /name="palette" id="palette-ember" value="ember" checked/);
+  for (const id of palettes) {
+    assert.ok(page.includes(`id="palette-${id}"`));
+    assert.ok(css.includes(`:root:has(#palette-${id}:checked)`));
+  }
+});
+
+test('each palette preserves text, field and keyboard focus contrast in both modes', async context => {
+  const { origin } = await startReview(context);
+  const css = await (await fetch(origin + '/review.css')).text();
+  const common = css.match(/:root\s*\{([^}]+)\}/)[1];
+  const palettes = [...css.matchAll(/\[data-palette="([a-z-]+)"\]\s*\{([^}]+)\}/g)];
+  assert.ok(palettes.length);
+  for (const [, id, declarations] of palettes) {
+    const colors = [...(common + declarations).matchAll(/--([a-z-]+): light-dark\((#\w+), (#\w+)\);/g)];
+    if (id === 'iris') assert.match(declarations, /--brand-mark: light-dark\(#ffffff, #191918\);/);
+    for (const [mode, index] of [['light', 2], ['dark', 3]]) {
+      const values = new Map(colors.map(match => [match[1], luminance(match[index])]));
+      checkContrast(values, `${id} ${mode}`);
+    }
+  }
+});
+
+function luminance(hex) {
+  const [r, g, b] = hex.slice(1).match(/../g).map(channel => {
+    const value = Number.parseInt(channel, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function checkContrast(values, mode) {
+  function check(foreground, background, minimum = 4.5) {
+    const a = values.get(foreground);
+    const b = values.get(background);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    assert.ok(ratio >= minimum, `${mode} ${foreground} on ${background} has contrast ${ratio}`);
+  }
+  for (const surface of ['background', 'surface', 'surface-subtle']) {
+    check('text', surface);
+    check('muted', surface);
+    check('focus', surface, 3);
+    check('border', surface, 3);
+  }
+  check('brand-mark', 'brand', 3);
+  check('accent-text', 'accent');
+  check('accent-text', 'accent-hover');
+  for (const name of ['pending', 'positive', 'negative']) check(`${name}-text`, `${name}-surface`);
+}
