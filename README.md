@@ -1,22 +1,23 @@
 # Forward Loop
 
-Forward Loop helps the human Product Director decide what work deserves investment and see whether it paid off. For each change, the harness keeps the original evidence, the approved scope, the delivery record and the eventual outcome together. This repository owns the harness dashboard, decision history and task export. Product code and shared design components live in [platform](https://github.com/OneBitForward/platform).
+Forward Loop is OneBit Forward’s product development and operations system. It helps the Product Director discover opportunities, build products through an integrated AI-powered software factory, launch and maintain them, and continuously improve both the products and the system itself.
 
-The [implementation backlog](docs/implementation-backlog.md) lists the required capabilities, dependencies and acceptance checks. The [local model and communication specification](docs/local-model-and-communication.md) covers the Mac setup, per-project WhatsApp conversations and the rules for interrupting the Product Director.
+## What the system will do
 
-## What the first pilot delivers
+1. **Discovery** — Collect evidence, research alternatives and validate demand.
+2. **Planning** — Agree on scope, architecture and acceptance tests.
+3. **Software factory** — Turn approved work into code, run tests and security checks, open a pull request and address review feedback.
+4. **Delivery** — Prepare a release, verify deployment and support rollback.
+5. **Operations** — Monitor reliability, usage, cost and maintenance needs.
+6. **Product improvement** — Propose changes and measure whether they helped.
+7. **Self-improvement** — Replay missed failures and propose better tools, rules or tests.
 
-A local review inbox and a task a coding agent can act on. The following walkthrough is the acceptance scenario for the first implementation. All evidence and outcomes in it are synthetic.
+The human Product Director decides what to fund, approve, merge and release. Codex is the current coding agent. Product code and shared design components belong in [platform](https://github.com/OneBitForward/platform).
 
-| Step | What the Product Director sees or receives |
-| --- | --- |
-| Inspect | Two reports say a reminder scheduled for 01:30 fired an hour later than expected. A failed check shows the clock displayed 01:30 twice when daylight saving time ended in New York. The proposal links to all three sources. Real user impact is unknown. |
-| Refine | The first draft proposes changing the scheduler. The Director narrows it to showing both occurrences in the time picker and confirming the selected one. The dashboard keeps both revisions. |
-| Approve | The harness exports one task tied to the approved revision. Its acceptance test says that selecting the first or second 01:30 on 2026-11-01 in New York must resolve to 05:30 or 06:30 UTC, respectively. Declining the proposal produces no task. |
-| Review the outcome | A labeled replay shows whether the example passed. The Director can trace the result back to the task, decision and three sources. Once a product is live, the same view should link to the release and show actual delivery failures over an agreed observation window. |
+## First pilot
 
-The pilot passes when importing the fixture twice and restarting preserves three sources, refining a proposal makes the older revision ineligible for approval, and repeating approval produces one task. The first implementation step is the fixture importer and local SQLite store. The same scenario must produce a cited local digest, deliver a blocked question through a simulated WhatsApp conversation, and route the reply to its project. The pilot can run before a Reminders app exists.
+The pilot uses synthetic data. Two reports and a failed check show that 01:30 occurs twice when clocks move back in New York. A local model summarizes the evidence. A simulated WhatsApp message asks whether to change the scheduler or let people choose which 01:30 they mean.
 
-## Where the harness goes next
+The Director narrows the fix to the time picker and approves the new revision. Declining would end the proposal without creating a task. The harness exports one task with a precise test. On November 1, 2026, the two choices must resolve to 05:30 and 06:30 UTC. A simulated result links back to the decision and the three sources.
 
-For a real product, the coding agent takes an approved task to a PR and returns the checks it ran. The Director can then see what shipped and decide whether the evidence supports keeping, revising or reverting it. If the same kind of failure keeps escaping review, the harness can propose a change to its own checks for a separate decision.
+[Implementation backlog and acceptance checks](docs/implementation-backlog.md) · [Local models and WhatsApp](docs/local-model-and-communication.md)
