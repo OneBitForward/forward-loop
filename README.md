@@ -67,3 +67,9 @@ node src/cli.js .local/pilot.sqlite approve reminders 1 1 "Scope and evidence ag
 ```
 
 Use the proposal ID and revision shown in the output. To request a refinement, pass an updated proposal file and a reason to `refine`. Inspect the new revision before deciding. Each revision keeps its original evidence and at most one decision. CLI decisions use the `local-director` identity for the synthetic pilot.
+
+## Open the review dashboard
+
+After creating a proposal, run `npm start -- .local/pilot.sqlite` and open [the local inbox](http://127.0.0.1:4317/). The dashboard uses the same proposal history as the CLI. Select a proposal to inspect its evidence, compare revisions or record a decision. Use synthetic data with this loopback-only pilot.
+
+The shared stylesheet is a pinned copy of the OneBit Forward design system. [Platform source](https://github.com/OneBitForward/platform/blob/8b56ea2/packages/design-system/base.css)

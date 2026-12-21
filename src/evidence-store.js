@@ -7,6 +7,13 @@ const utcTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/
 const groupPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const schemaVersion = 3;
 
+export class ReviewError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
 function transaction(database, operation) {
   database.exec('BEGIN IMMEDIATE');
   try {
@@ -100,7 +107,7 @@ function requireProjectId(id) {
 
 function requiredText(value, field) {
   if (typeof value !== 'string' || !value.trim() || !value.isWellFormed() || value.includes('\0')) {
-    throw new Error(`${field} must contain valid, non-empty Unicode text without NUL characters`);
+    throw new ReviewError(`${field} must contain valid, non-empty Unicode text without NUL characters`);
   }
   return value.trim();
 }
@@ -155,7 +162,7 @@ function validateEvidence(record, index) {
 function positiveInteger(value, field) {
   const number = typeof value === 'string' && /^[1-9][0-9]*$/.test(value) ? Number(value) : value;
   if (!Number.isSafeInteger(number) || number < 1) {
-    throw new Error(`${field} must be a positive integer`);
+    throw new ReviewError(`${field} must be a positive integer`);
   }
   return number;
 }
@@ -198,9 +205,11 @@ export class EvidenceStore {
 
   #requireProject(id) {
     requireProjectId(id);
-    if (!this.#database.prepare('SELECT 1 FROM projects WHERE id = ?').get(id)) {
-      throw new Error(`Unknown project ${id}`);
+    const project = this.#database.prepare('SELECT id, name FROM projects WHERE id = ?').get(id);
+    if (!project) {
+      throw new ReviewError(`Unknown project ${id}`, 404);
     }
+    return project;
   }
 
   importEvidence(projectId, input) {
@@ -333,7 +342,7 @@ export class EvidenceStore {
     const independentReports = new Set(evidence.map(record => record.reporterId).filter(Boolean)).size;
     const reproduced = evidence.some(record => record.reproduced === 1);
     if (!reproduced && independentReports < 2) {
-      throw new Error('A draft needs a reproduced failure or reports from two distinct reporters');
+      throw new ReviewError('A draft needs a reproduced failure or reports from two distinct reporters');
     }
 
     return {
@@ -387,8 +396,22 @@ export class EvidenceStore {
     });
   }
 
+  listProposals() {
+    return this.#database.prepare(`
+      SELECT p.id, p.project_id AS projectId, projects.name AS projectName,
+        json_extract(r.draft, '$.title') AS title, r.revision, d.outcome
+      FROM proposals p
+      JOIN projects ON projects.id = p.project_id
+      JOIN proposal_revisions r ON r.proposal_id = p.id AND r.revision = (
+        SELECT max(revision) FROM proposal_revisions WHERE proposal_id = p.id
+      )
+      LEFT JOIN proposal_decisions d ON d.proposal_id = p.id AND d.revision = r.revision
+      ORDER BY r.created_at DESC, p.id DESC
+    `).all();
+  }
+
   showProposal(projectId, id) {
-    this.#requireProject(projectId);
+    const project = this.#requireProject(projectId);
     id = positiveInteger(id, 'Proposal ID');
     const rows = this.#database.prepare(`
       SELECT r.revision, r.draft, r.created_at AS createdAt, d.outcome, d.actor,
@@ -399,11 +422,12 @@ export class EvidenceStore {
       WHERE p.project_id = ? AND p.id = ?
       ORDER BY r.revision
     `).all(projectId, id);
-    if (!rows.length) throw new Error(`Unknown proposal ${id} in ${projectId}`);
+    if (!rows.length) throw new ReviewError(`Unknown proposal ${id} in ${projectId}`, 404);
 
     return {
       id,
       projectId,
+      projectName: project.name,
       revisions: rows.map(({ revision, draft, createdAt, outcome, actor, reason, decidedAt }) => ({
         revision,
         createdAt,
@@ -415,15 +439,15 @@ export class EvidenceStore {
 
   decideProposal(projectId, id, revision, outcome, reason, input) {
     if (!['approved', 'declined', 'refined'].includes(outcome)) {
-      throw new Error('Decision must be approved, declined or refined');
+      throw new ReviewError('Decision must be approved, declined or refined');
     }
     revision = positiveInteger(revision, 'Revision');
     reason = requiredText(reason, 'Decision reason');
     return transaction(this.#database, () => {
       const proposal = this.showProposal(projectId, id);
       const current = proposal.revisions.at(-1);
-      if (current.revision !== revision) throw new Error(`Stale revision. Review revision ${current.revision}`);
-      if (current.decision) throw new Error(`Revision ${revision} already has a decision`);
+      if (current.revision !== revision) throw new ReviewError(`Stale revision. Review revision ${current.revision}`, 409);
+      if (current.decision) throw new ReviewError(`Revision ${revision} already has a decision`, 409);
 
       if (outcome === 'refined') {
         const draft = this.draftProposal(projectId, current.draft.group, input);

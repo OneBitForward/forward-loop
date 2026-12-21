@@ -1,6 +1,6 @@
 # Forward Loop implementation backlog
 
-H01–H02 are implemented. H03 has a local decision history and CLI. The review dashboard and H04–H19 are planned. See the [pilot commands](../README.md).
+H01–H03 are implemented. H04–H19 are planned. See the [pilot and dashboard commands](../README.md).
 
 ## First local demonstration
 
