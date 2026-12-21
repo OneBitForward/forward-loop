@@ -82,8 +82,7 @@
 
 :where(button:enabled:hover) {
   border-color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+  background: var(--surface-subtle);
 }
 
 :where(button[type="submit"]) {
@@ -94,6 +93,15 @@
 
 :where(button[type="submit"]:enabled:hover) {
   background: var(--accent-hover);
+}
+
+button.secondary {
+  color: var(--accent);
+  background: var(--surface);
+}
+
+button.secondary:enabled:hover {
+  background: var(--surface-subtle);
 }
 
 :where(button:disabled, input:disabled, select:disabled, textarea:disabled) {
