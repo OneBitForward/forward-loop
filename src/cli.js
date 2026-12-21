@@ -13,6 +13,11 @@ const usage = `Usage: node src/cli.js <database> <command>
   move-evidence <project-id> <source> <source-id> <group>
   merge-groups <project-id> <from-group> <to-group>
   draft <project-id> <group> <proposal.json>
+  create-proposal <project-id> <group> <proposal.json>
+  show-proposal <project-id> <proposal-id>
+  refine <project-id> <proposal-id> <revision> <proposal.json> <reason>
+  approve <project-id> <proposal-id> <revision> <reason>
+  decline <project-id> <proposal-id> <revision> <reason>
   backup <destination>`;
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -37,6 +42,24 @@ const commands = new Map([
   ['move-evidence', { arity: 4, run: (store, ...args) => store.moveEvidence(...args) }],
   ['merge-groups', { arity: 3, run: (store, ...args) => store.mergeGroups(...args) }],
   ['draft', { arity: 3, run: (store, id, group, file) => store.draftProposal(id, group, readJson(file)) }],
+  ['create-proposal', {
+    arity: 3,
+    run: (store, id, group, file) => store.createProposal(id, group, readJson(file)),
+  }],
+  ['show-proposal', { arity: 2, run: (store, project, id) => store.showProposal(project, id) }],
+  ['refine', {
+    arity: 5,
+    run: (store, project, id, revision, file, reason) =>
+      store.decideProposal(project, id, revision, 'refined', reason, readJson(file)),
+  }],
+  ['approve', {
+    arity: 4,
+    run: (store, project, id, revision, reason) => store.decideProposal(project, id, revision, 'approved', reason),
+  }],
+  ['decline', {
+    arity: 4,
+    run: (store, project, id, revision, reason) => store.decideProposal(project, id, revision, 'declined', reason),
+  }],
   ['backup', {
     arity: 1,
     async run(store, destination) {

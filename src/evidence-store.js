@@ -5,7 +5,7 @@ import { DatabaseSync, backup } from 'node:sqlite';
 const projectIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const utcTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 const groupPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const schemaVersion = 2;
+const schemaVersion = 3;
 
 function transaction(database, operation) {
   database.exec('BEGIN IMMEDIATE');
@@ -45,7 +45,7 @@ function migrate(database) {
 
     `);
 
-    database.exec(`
+    if (version < 2) database.exec(`
       ALTER TABLE evidence ADD COLUMN group_key TEXT;
       ALTER TABLE evidence ADD COLUMN reporter_id TEXT;
       ALTER TABLE evidence ADD COLUMN reproduced INTEGER CHECK (reproduced IN (0, 1));
@@ -56,6 +56,35 @@ function migrate(database) {
         input TEXT NOT NULL,
         reason TEXT NOT NULL,
         PRIMARY KEY (project_id, input)
+      ) STRICT;
+
+    `);
+
+    database.exec(`
+      CREATE TABLE proposals (
+        id INTEGER PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id),
+        group_key TEXT NOT NULL
+      ) STRICT;
+      CREATE INDEX proposal_project_group ON proposals (project_id, group_key, id);
+
+      CREATE TABLE proposal_revisions (
+        proposal_id INTEGER NOT NULL REFERENCES proposals(id),
+        revision INTEGER NOT NULL CHECK (revision > 0),
+        draft TEXT NOT NULL CHECK (json_valid(draft)),
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (proposal_id, revision)
+      ) STRICT;
+
+      CREATE TABLE proposal_decisions (
+        proposal_id INTEGER NOT NULL,
+        revision INTEGER NOT NULL,
+        outcome TEXT NOT NULL CHECK (outcome IN ('approved', 'declined', 'refined')),
+        actor TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        decided_at TEXT NOT NULL,
+        PRIMARY KEY (proposal_id, revision),
+        FOREIGN KEY (proposal_id, revision) REFERENCES proposal_revisions(proposal_id, revision)
       ) STRICT;
 
       PRAGMA user_version = ${schemaVersion};
@@ -70,8 +99,8 @@ function requireProjectId(id) {
 }
 
 function requiredText(value, field) {
-  if (typeof value !== 'string' || !value.trim() || value.includes('\0')) {
-    throw new Error(`${field} must be a non-empty string without NUL characters`);
+  if (typeof value !== 'string' || !value.trim() || !value.isWellFormed() || value.includes('\0')) {
+    throw new Error(`${field} must contain valid, non-empty Unicode text without NUL characters`);
   }
   return value.trim();
 }
@@ -121,6 +150,14 @@ function validateEvidence(record, index) {
     occurredAt: timestamp.toISOString(),
     excerpt: requiredText(record.excerpt, `${label} excerpt`),
   };
+}
+
+function positiveInteger(value, field) {
+  const number = typeof value === 'string' && /^[1-9][0-9]*$/.test(value) ? Number(value) : value;
+  if (!Number.isSafeInteger(number) || number < 1) {
+    throw new Error(`${field} must be a positive integer`);
+  }
+  return number;
 }
 
 class EvidenceConflictError extends Error {}
@@ -312,6 +349,93 @@ export class EvidenceStore {
       reproduced,
       evidence: evidence.map(({ source, sourceId, excerpt }) => ({ source, sourceId, excerpt })),
     };
+  }
+
+  #saveRevision(id, revision, draft) {
+    this.#database.prepare(`
+      INSERT INTO proposal_revisions (proposal_id, revision, draft, created_at) VALUES (?, ?, ?, ?)
+    `).run(id, revision, JSON.stringify(draft), new Date().toISOString());
+  }
+
+  createProposal(projectId, group, input) {
+    return transaction(this.#database, () => {
+      const draft = this.draftProposal(projectId, group, input);
+      const previous = this.#database.prepare(`
+        SELECT p.id, r.draft, d.outcome FROM proposals p
+        JOIN proposal_revisions r ON r.proposal_id = p.id
+        LEFT JOIN proposal_decisions d ON d.proposal_id = p.id AND d.revision = r.revision
+        WHERE p.project_id = ? AND p.group_key = ?
+        ORDER BY p.id DESC, r.revision DESC LIMIT 1
+      `).get(projectId, group);
+
+      if (previous && !previous.outcome) {
+        throw new Error(`Proposal ${previous.id} is awaiting a decision for this group`);
+      }
+      const previousDraft = previous && JSON.parse(previous.draft);
+      if (previousDraft &&
+          previousDraft.reproduced === draft.reproduced &&
+          previousDraft.independentReports === draft.independentReports &&
+          JSON.stringify(previousDraft.evidence) === JSON.stringify(draft.evidence)) {
+        throw new Error(`Proposal ${previous.id} already records a decision for this evidence`);
+      }
+
+      const { lastInsertRowid: id } = this.#database.prepare(`
+        INSERT INTO proposals (project_id, group_key) VALUES (?, ?)
+      `).run(projectId, group);
+      this.#saveRevision(id, 1, draft);
+      return this.showProposal(projectId, id);
+    });
+  }
+
+  showProposal(projectId, id) {
+    this.#requireProject(projectId);
+    id = positiveInteger(id, 'Proposal ID');
+    const rows = this.#database.prepare(`
+      SELECT r.revision, r.draft, r.created_at AS createdAt, d.outcome, d.actor,
+        d.reason, d.decided_at AS decidedAt
+      FROM proposals p
+      JOIN proposal_revisions r ON r.proposal_id = p.id
+      LEFT JOIN proposal_decisions d ON d.proposal_id = p.id AND d.revision = r.revision
+      WHERE p.project_id = ? AND p.id = ?
+      ORDER BY r.revision
+    `).all(projectId, id);
+    if (!rows.length) throw new Error(`Unknown proposal ${id} in ${projectId}`);
+
+    return {
+      id,
+      projectId,
+      revisions: rows.map(({ revision, draft, createdAt, outcome, actor, reason, decidedAt }) => ({
+        revision,
+        createdAt,
+        draft: JSON.parse(draft),
+        decision: outcome ? { outcome, actor, reason, decidedAt } : null,
+      })),
+    };
+  }
+
+  decideProposal(projectId, id, revision, outcome, reason, input) {
+    if (!['approved', 'declined', 'refined'].includes(outcome)) {
+      throw new Error('Decision must be approved, declined or refined');
+    }
+    revision = positiveInteger(revision, 'Revision');
+    reason = requiredText(reason, 'Decision reason');
+    return transaction(this.#database, () => {
+      const proposal = this.showProposal(projectId, id);
+      const current = proposal.revisions.at(-1);
+      if (current.revision !== revision) throw new Error(`Stale revision. Review revision ${current.revision}`);
+      if (current.decision) throw new Error(`Revision ${revision} already has a decision`);
+
+      if (outcome === 'refined') {
+        const draft = this.draftProposal(projectId, current.draft.group, input);
+        this.#saveRevision(proposal.id, revision + 1, draft);
+      }
+
+      this.#database.prepare(`
+        INSERT INTO proposal_decisions (proposal_id, revision, outcome, actor, reason, decided_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(proposal.id, revision, outcome, 'local-director', reason, new Date().toISOString());
+      return this.showProposal(projectId, proposal.id);
+    });
   }
 
   listEvidence(projectId) {

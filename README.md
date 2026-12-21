@@ -57,3 +57,13 @@ node src/cli.js .local/pilot.sqlite draft reminders scheduling/ambiguous-local-t
 Use `intake` to quarantine invalid records from a valid JSON array and list them with `list-quarantine`. The `import` command requires the entire batch to pass. Use `record-report` to enter a report by hand. Assign or split individual records with `move-evidence` and combine groups with `merge-groups`. See `node src/cli.js --help` for arguments.
 
 Groups use `workflow/failure-signature` keys within each project. A check with `reproduced: true` or reports from two distinct `reporterId` values qualifies a group for a draft. The draft combines the proposal fields supplied by the operator with citations from the stored records.
+
+## Review a proposal from the CLI
+
+```sh
+node src/cli.js .local/pilot.sqlite create-proposal reminders scheduling/ambiguous-local-time fixtures/reminders-proposal.json
+node src/cli.js .local/pilot.sqlite show-proposal reminders 1
+node src/cli.js .local/pilot.sqlite approve reminders 1 1 "Scope and evidence agreed"
+```
+
+Use the proposal ID and revision shown in the output. To request a refinement, pass an updated proposal file and a reason to `refine`. Inspect the new revision before deciding. Each revision keeps its original evidence and at most one decision. CLI decisions use the `local-director` identity for the synthetic pilot.
