@@ -1,4 +1,4 @@
-# Local models and WhatsApp
+# Local models and messaging
 
 ## Local inference on the Mac Studio
 
@@ -18,13 +18,8 @@ The M4 Max Mac has 64 GiB of unified memory. Ollama was absent at the December 2
 | Incident, exhausted budget or failed safeguard | Stop the affected operation safely. Escalate promptly with impact, action taken and help needed. Track through resolution. |
 | PR ready or outcome due | Link to the checks or measurement due. Record the review against the task or release. |
 
-A verified reply asking “what failed?” returns the cited check. “Limit this to the picker” creates a new draft and invalidates the previous approval request. Approval in the authenticated dashboard resumes the approved revision once. Silence and delivery receipts leave the decision pending.
+## Telegram pilot
 
-## WhatsApp setup
-
-1. Simulate two projects locally. Map each project to its conversation and allowlist Director identities. Test ambiguous, duplicate, stale and unauthorized replies.
-2. Confirm eligibility for [one group per project](https://developers.facebook.com/documentation/business-messaging/whatsapp/groups/). For a one-to-one test, include the project and decision ID. Ask for clarification when routing is uncertain.
-3. Configure the [WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform) with an approved sender, opted-in recipient, required templates and an HTTPS webhook. Store credentials in 1Password. Verify callback authenticity and sender identity. Test the authenticated review link on the Director’s phone.
-4. Persist outbound events by project, trigger and revision. Deduplicate inbound messages by provider ID. Track accepted, delivered, failed and ambiguous attempts. Retry transient failures with backoff and reconcile uncertain sends first. Queue inbound events while the Mac sleeps. Test provider outage, restart and recovery.
-
-Before live use, the Director chooses the sender, recipient, chat layout, digest schedule, urgent exceptions and spending limit.
+1. Use the [free Telegram Bot API](https://core.telegram.org/bots/faq#broadcasting-to-users) for one direct chat. The Product Director starts the chat. Store the bot token in 1Password and allowlist the Director’s user ID and private chat ID. Keep paid broadcasts disabled.
+2. Run long polling from the Mac. Render a synthetic digest from stored fields and handle a read-only status request. Keep approvals and proposal edits in the authenticated dashboard.
+3. Persist outbound events and deduplicate inbound updates by provider ID. Commit the handling result before advancing the poll offset. Honor retry delays and mark uncertain sends for review before retrying them. Test restart, duplicate updates and unauthorized senders. [Bot API reference](https://core.telegram.org/bots/api#getupdates).
