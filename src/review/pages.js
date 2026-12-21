@@ -62,7 +62,7 @@ export function layout(title, content, current = 'inbox') {
         ${brandLockup()}
       </a>
       <nav class="main-nav" aria-label="Main">
-        <a href="/"${current === 'inbox' ? ' aria-current="page"' : ''}>Review inbox</a>
+        <a href="/"${current === 'inbox' ? ' aria-current="page"' : ''}>Inbox</a>
         <a href="/design-system"${current === 'design' ? ' aria-current="page"' : ''}>Design system</a>
       </nav>
       ${appearance()}
@@ -78,16 +78,16 @@ export function inbox(proposals) {
   const completed = proposals.filter(proposal => proposal.outcome);
   const cards = items => `<ul class="queue">${items.map(proposal => `
     <li class="queue-item">
-      <a class="card" href="${proposalPath(proposal.projectId, proposal.id)}">
+      <a class="card" href="${proposalPath(proposal.projectId, proposal.id)}" aria-labelledby="open-${proposal.id} title-${proposal.id}">
         <span class="card-top">
           <span class="meta">${escape(proposal.projectName)} · Revision ${proposal.revision}</span>
           ${proposal.outcome ? status(proposal.outcome) : ''}
         </span>
-        <span class="queue-title">${escape(proposal.title)}</span>
+        <span class="queue-title" id="title-${proposal.id}">${escape(proposal.title)}</span>
         <span class="scope">${escape(proposal.scope)}</span>
         <span class="queue-footer">
           <span class="meta">${icon('evidence')} Evidence (${proposal.evidenceCount})</span>
-          <span class="open-label">${proposal.outcome ? 'View decision' : 'Review proposal'} ${icon('next')}</span>
+          <span class="open-label" id="open-${proposal.id}">${proposal.outcome ? 'View decision' : 'Review proposal'} ${icon('next')}</span>
         </span>
       </a>
     </li>`).join('')}</ul>`;

@@ -87,9 +87,16 @@
 }
 
 @media (max-width: 43rem) {
-  .main-nav { order: 1; width: 100%; }
-  .main-nav a { flex: 1; text-align: center; padding-inline: var(--space-1); }
+  .main-nav { flex-wrap: wrap; gap: 0; }
+  .main-nav a { padding-inline: var(--space-2); }
+  .masthead-inner { display: grid; grid-template-columns: 1fr auto; }
+  .masthead-inner > .brand { grid-column: 1 / -1; margin-inline: auto; }
   .brand { font-size: 1.125rem; }
+}
+
+@media (max-width: 22rem) {
+  .main-nav a { padding-inline: var(--space-1); }
+  .appearance label { width: 2rem; }
 }
 
 main { padding-block: clamp(1.75rem, 4vw, 3.5rem) 5rem; }
