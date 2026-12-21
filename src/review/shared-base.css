@@ -223,6 +223,34 @@
   color: var(--text);
 }
 
+.select-field {
+  display: block;
+  position: relative;
+  min-inline-size: 0;
+}
+
+.select-field > select { inline-size: 100%; }
+
+@media (forced-colors: none) {
+  .select-field > select {
+    appearance: none;
+    padding-inline-end: 2.75rem;
+  }
+
+  .select-field::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--space-4);
+    width: 0.55rem;
+    height: 0.55rem;
+    border-right: 2px solid var(--text);
+    border-bottom: 2px solid var(--text);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+}
+
 :where(textarea) { resize: vertical; }
 :where(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 
