@@ -5,17 +5,38 @@ const usage = `Usage: node src/cli.js <database> <command>
   add-project <project-id> <name>
   list-projects
   import <project-id> <evidence.json>
+  intake <project-id> <evidence.json>
+  record-report <project-id> <source-id> <reporter-id> <utc-time> <excerpt>
   list-evidence <project-id>
+  list-quarantine <project-id>
+  list-groups <project-id>
+  move-evidence <project-id> <source> <source-id> <group>
+  merge-groups <project-id> <from-group> <to-group>
+  draft <project-id> <group> <proposal.json>
   backup <destination>`;
+
+const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 
 const commands = new Map([
   ['add-project', { arity: 2, run: (store, id, name) => store.addProject(id, name) }],
   ['list-projects', { arity: 0, run: store => store.listProjects() }],
   ['import', {
     arity: 2,
-    run: (store, id, file) => store.importEvidence(id, JSON.parse(readFileSync(file, 'utf8'))),
+    run: (store, id, file) => store.importEvidence(id, readJson(file)),
+  }],
+  ['intake', { arity: 2, run: (store, id, file) => store.intakeEvidence(id, readJson(file)) }],
+  ['record-report', {
+    arity: 5,
+    run: (store, id, sourceId, reporterId, occurredAt, excerpt) => store.intakeEvidence(id, [
+      { source: 'manual', sourceId, reporterId, kind: 'report', occurredAt, excerpt },
+    ]),
   }],
   ['list-evidence', { arity: 1, run: (store, id) => store.listEvidence(id) }],
+  ['list-quarantine', { arity: 1, run: (store, id) => store.listQuarantine(id) }],
+  ['list-groups', { arity: 1, run: (store, id) => store.listGroups(id) }],
+  ['move-evidence', { arity: 4, run: (store, ...args) => store.moveEvidence(...args) }],
+  ['merge-groups', { arity: 3, run: (store, ...args) => store.mergeGroups(...args) }],
+  ['draft', { arity: 3, run: (store, id, group, file) => store.draftProposal(id, group, readJson(file)) }],
   ['backup', {
     arity: 1,
     async run(store, destination) {
