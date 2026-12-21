@@ -93,3 +93,59 @@ test('concurrent retries import each source record once', async context => {
   assert.deepEqual(results.map(({ stdout }) => JSON.parse(stdout).imported).sort(), [0, 3]);
   assert.equal(run(database, 'list-evidence', 'reminders').length, 3);
 });
+
+test('intake groups evidence, quarantines invalid records and cites the evidence after a split and merge', context => {
+  const { directory, database } = workspace(context);
+  const input = join(directory, 'mixed.json');
+  const group = 'scheduling/ambiguous-local-time';
+  const review = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  const records = JSON.parse(readFileSync(fixture, 'utf8'));
+  const invalid = { ...records[0], occurredAt: 'missing' };
+  const conflict = { ...records[1], excerpt: 'Changed excerpt' };
+  writeFileSync(input, JSON.stringify([...records, invalid, conflict]));
+  run(database, 'add-project', 'reminders', 'Reminders');
+
+  const expectedQuarantine = [invalid, conflict].map(record => record.sourceId).sort();
+  assert.deepEqual(run(database, 'intake', 'reminders', input), { imported: 3, duplicates: 0, quarantined: 2 });
+  assert.deepEqual(run(database, 'intake', 'reminders', input), { imported: 0, duplicates: 3, quarantined: 2 });
+  assert.deepEqual(run(database, 'list-quarantine', 'reminders').map(row => row.input.sourceId).sort(), expectedQuarantine);
+  assert.deepEqual(run(database, 'list-groups', 'reminders'), [
+    { group, evidenceCount: 3, independentReports: 2, reproduced: true },
+  ]);
+
+  const split = 'scheduling/separate-issue';
+  run(database, 'move-evidence', 'reminders', 'pilot-feedback', 'report-1', split);
+  run(database, 'intake', 'reminders', fixture);
+  expectFailure(database, /two distinct reporters/, 'draft', 'reminders', split, review);
+  const reduced = run(database, 'draft', 'reminders', group, review);
+  assert.equal(reduced.evidence.length, 2);
+  assert.equal(reduced.reproduced, true);
+
+  run(database, 'merge-groups', 'reminders', split, group);
+  const draft = run(database, 'draft', 'reminders', group, review);
+  assert.equal(draft.status, 'draft');
+  assert.equal(draft.independentReports, 2);
+  assert.deepEqual(draft.evidence.map(({ source, sourceId }) => [source, sourceId]),
+    records.map(({ source, sourceId }) => [source, sourceId]));
+  assert.deepEqual(draft.alternatives, JSON.parse(readFileSync(review, 'utf8')).alternatives);
+});
+
+test('manual reports need distinct reporters to support a draft', context => {
+  const { database } = workspace(context);
+  const group = 'scheduling/ambiguity';
+  const proposal = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  run(database, 'add-project', 'reminders', 'Reminders');
+
+  function addReport(id, reporter) {
+    run(database, 'record-report', 'reminders', id, reporter, '2026-11-01T06:35:00Z', 'Synthetic report');
+    run(database, 'move-evidence', 'reminders', 'manual', id, group);
+  }
+
+  addReport('first', 'person-1');
+  addReport('second', 'person-1');
+  expectFailure(database, /two distinct reporters/, 'draft', 'reminders', group, proposal);
+  addReport('third', 'person-2');
+  const draft = run(database, 'draft', 'reminders', group, proposal);
+  assert.equal(draft.independentReports, 2);
+  assert.equal(draft.reproduced, false);
+});

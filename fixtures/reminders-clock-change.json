@@ -4,20 +4,26 @@
     "sourceId": "report-1",
     "kind": "report",
     "occurredAt": "2026-11-01T06:35:00Z",
-    "excerpt": "Synthetic report. I expected my 01:30 reminder at the first 01:30 in New York. It arrived an hour later."
+    "excerpt": "Synthetic report. I expected my 01:30 reminder at the first 01:30 in New York. It arrived an hour later.",
+    "group": "scheduling/ambiguous-local-time",
+    "reporterId": "pilot-reporter-1"
   },
   {
     "source": "pilot-feedback",
     "sourceId": "report-2",
     "kind": "report",
     "occurredAt": "2026-11-01T06:40:00Z",
-    "excerpt": "Synthetic report. The picker showed 01:30 once and gave me no way to choose the first occurrence."
+    "excerpt": "Synthetic report. The picker showed 01:30 once and gave me no way to choose the first occurrence.",
+    "group": "scheduling/ambiguous-local-time",
+    "reporterId": "pilot-reporter-2"
   },
   {
     "source": "pilot-checks",
     "sourceId": "clock-change-1",
     "kind": "check",
     "occurredAt": "2026-11-01T07:00:00Z",
-    "excerpt": "Synthetic failed check. On November 1 in New York the picker offered one 01:30 option. The two valid times are 05:30 and 06:30 UTC."
+    "excerpt": "Synthetic failed check. On November 1 in New York the picker offered one 01:30 option. The two valid times are 05:30 and 06:30 UTC.",
+    "group": "scheduling/ambiguous-local-time",
+    "reproduced": true
   }
 ]

@@ -45,3 +45,15 @@ recovery_dir=$(mktemp -d .local/recovery.XXXXXX)
 cp .local/pilot-backup.sqlite "$recovery_dir/pilot.sqlite"
 node src/cli.js "$recovery_dir/pilot.sqlite" list-evidence reminders
 ```
+
+## Draft a proposal
+
+```sh
+node src/cli.js .local/pilot.sqlite intake reminders fixtures/reminders-clock-change.json
+node src/cli.js .local/pilot.sqlite list-groups reminders
+node src/cli.js .local/pilot.sqlite draft reminders scheduling/ambiguous-local-time fixtures/reminders-proposal.json
+```
+
+Use `intake` to quarantine invalid records from a valid JSON array and list them with `list-quarantine`. The `import` command requires the entire batch to pass. Use `record-report` to enter a report by hand. Assign or split individual records with `move-evidence` and combine groups with `merge-groups`. See `node src/cli.js --help` for arguments.
+
+Groups use `workflow/failure-signature` keys within each project. A check with `reproduced: true` or reports from two distinct `reporterId` values qualifies a group for a draft. The draft combines the proposal fields supplied by the operator with citations from the stored records.

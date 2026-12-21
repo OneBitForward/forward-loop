@@ -1,0 +1,7 @@
+{
+  "title": "Let people choose which 01:30 to use when the clocks change",
+  "scope": "Show both occurrences in the time picker and confirm the selected one. Verify each maps to the correct UTC instant.",
+  "cost": "One work session estimated, with no paid calls",
+  "unknowns": ["How many users encounter this situation outside the simulation"],
+  "alternatives": ["Change the scheduler to choose a default occurrence", "Show UTC offsets without a selector"]
+}

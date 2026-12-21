@@ -1,6 +1,6 @@
 # Forward Loop implementation backlog
 
-H01 is implemented. H02–H19 are planned. See the [pilot and evidence store commands](../README.md).
+H01–H02 are implemented. H03–H19 are planned. See the [pilot, evidence store and draft commands](../README.md).
 
 ## First local demonstration
 
