@@ -1,6 +1,6 @@
 # Forward Loop implementation backlog
 
-All 19 items are planned. Start with the [local pilot](../README.md).
+H01 is implemented. H02–H19 are planned. See the [pilot and evidence store commands](../README.md).
 
 ## First local demonstration
 
