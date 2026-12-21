@@ -21,3 +21,27 @@ The pilot uses synthetic data. Two reports and a failed check show that 01:30 oc
 The Director narrows the fix to the time picker and approves the new revision. Declining would end the proposal without creating a task. The harness exports one task with a precise test. On November 1, 2026, the two choices must resolve to 05:30 and 06:30 UTC. A simulated result links back to the decision and the three sources.
 
 [Implementation backlog and acceptance checks](docs/implementation-backlog.md) · [Local models and WhatsApp](docs/local-model-and-communication.md)
+
+## Run the evidence store
+
+Use the Node version in `.nvmrc` (`nvm use`). The store uses Node’s built-in SQLite module.
+
+```sh
+mkdir -p .local
+node src/cli.js .local/pilot.sqlite add-project reminders Reminders
+node src/cli.js .local/pilot.sqlite import reminders fixtures/reminders-clock-change.json
+node src/cli.js .local/pilot.sqlite import reminders fixtures/reminders-clock-change.json
+node src/cli.js .local/pilot.sqlite list-evidence reminders
+npm test
+```
+
+The second import reports three duplicates and leaves three records. The project, source and source ID identify each record. If one ID arrives with different content, the entire batch rolls back.
+
+Create a backup at a new path and copy the snapshot into a fresh recovery directory.
+
+```sh
+node src/cli.js .local/pilot.sqlite backup .local/pilot-backup.sqlite
+recovery_dir=$(mktemp -d .local/recovery.XXXXXX)
+cp .local/pilot-backup.sqlite "$recovery_dir/pilot.sqlite"
+node src/cli.js "$recovery_dir/pilot.sqlite" list-evidence reminders
+```
