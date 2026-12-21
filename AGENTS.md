@@ -8,7 +8,7 @@ Develop on a feature branch and open a PR against `main`. Have a separate agent 
 
 Work through the agreed backlog in dependency order. Start the next ready task while capacity is available. Pause for decisions that need the Product Director and continue independent work where possible.
 
-Use lower-cost agents for well-scoped work when delegation saves tokens without sacrificing quality. If a rate limit blocks active work, wait until the limit resets, then resume from the last completed step.
+Use lower-cost agents for well-scoped work when delegation saves tokens without sacrificing quality. If a rate limit blocks active work, record the branch, last verified step and next action in a local checkpoint. Wait until the reset, then retry and continue. If the session ends, read the checkpoint when work resumes.
 
 Agents and reviewers can open Chrome to test local changes.
 

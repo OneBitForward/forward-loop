@@ -1,4 +1,5 @@
-import { brandLockup, brandMark, escape, icon, layout, status } from './pages.js';
+import { button, checkbox, escape, radio, selectField, textArea, textField } from './shared-controls.mjs';
+import { brandLockup, brandMark, icon, layout, status } from './pages.js';
 
 const colors = {
   brand: 'Brand', text: 'Ink', muted: 'Muted', line: 'Divider', background: 'Canvas', surface: 'Surface',
@@ -23,7 +24,7 @@ function palettePicker(palettes) {
           ${['brand', 'accent', 'muted', 'line', 'background'].map(name => `<span class="swatch-${name}"></span>`).join('')}
         </span>
         <span class="palette-label">
-          <input type="radio" name="palette" id="palette-${id}" value="${id}"${index === 0 ? ' checked' : ''}>
+          ${radio({ name: 'palette', id: `palette-${id}`, value: id, checked: index === 0 })}
           ${id.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' + ')}
         </span>
       </label>`).join('')}
@@ -124,28 +125,25 @@ export function designSystem(sharedStyles) {
             <article class="card">
               <h3>Actions and links</h3>
               <div class="actions">
-                <button type="submit">Approve</button>
-                <button type="submit" class="secondary">Decline</button>
-                <button type="submit" disabled>Save</button>
+                ${button('Approve', { submit: true })}
+                ${button('Decline', { submit: true, secondary: true })}
+                ${button('Save', { submit: true, disabled: true })}
               </div>
               <a class="back" href="/">${icon('back')} Review inbox</a>
               <h3>Selection</h3>
-              <label class="compare"><input type="checkbox"> Compare revisions</label>
+              ${checkbox({ label: 'Compare revisions', className: 'compare' })}
               <p class="meta">Tab through the samples to check focus. Sample actions leave proposals unchanged.</p>
             </article>
             <article class="card">
               <h3>Fields</h3>
               <div class="sample-fields">
-                <label for="sample-title">Proposal title</label>
-                <input id="sample-title" type="text" value="Clarify the time picker">
-                <label for="sample-filter">Decision filter</label>
-                <span class="select-field">
-                  <select id="sample-filter"><option>All decisions</option><option>Needs decision</option><option>Approved</option><option>Declined</option></select>
-                </span>
-                <label for="sample-reason">Reason</label>
-                <textarea id="sample-reason" rows="2" placeholder="Add a reason"></textarea>
-                <label for="sample-locked">Locked revision</label>
-                <input id="sample-locked" type="text" value="Revision 1" disabled>
+                ${textField({ id: 'sample-title', label: 'Proposal title', value: 'Clarify the time picker' })}
+                ${selectField({
+                  id: 'sample-filter', label: 'Decision filter',
+                  options: ['All decisions', 'Needs decision', 'Approved', 'Declined'].map(label => ({ label, value: label })),
+                })}
+                ${textArea({ id: 'sample-reason', label: 'Reason', rows: 2, placeholder: 'Add a reason' })}
+                ${textField({ id: 'sample-locked', label: 'Locked revision', value: 'Revision 1', disabled: true })}
               </div>
             </article>
           </div>
