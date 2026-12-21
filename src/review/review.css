@@ -37,6 +37,8 @@
   color: var(--accent);
 }
 
+.brand:hover { background-color: transparent; }
+
 .brand-label { display: grid; gap: 0.125rem; }
 
 .wordmark {
@@ -81,17 +83,19 @@
 .main-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--space-1);
 }
 
 .main-nav a {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
   font-size: var(--font-small);
 }
 
-.main-nav a[aria-current="page"] { color: var(--text); font-weight: 700; }
+.main-nav a[aria-current="page"] { background: var(--surface-subtle); color: var(--text); font-weight: 700; }
 
 main {
   padding-block: clamp(2rem, 6vw, 4.25rem) var(--space-7);

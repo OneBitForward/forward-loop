@@ -23,7 +23,8 @@ export const swatchStyles = Object.keys(colorRoles)
 
 export function designSystem(stylesheet) {
   // Read the displayed values from the same stylesheets the browser receives.
-  const tokens = new Map(Array.from(stylesheet.matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm),
+  const rootStyles = Array.from(stylesheet.matchAll(/:root\s*\{([^}]+)\}/g), match => match[1]).join('\n');
+  const tokens = new Map(Array.from(rootStyles.matchAll(/^\s*--([a-z0-9-]+):\s*([^;]+);/gm),
     ([, name, value]) => [name, value.trim()]));
   const swatches = Object.entries(colorRoles).map(([name, role]) => `<li class="swatch">
       <span class="swatch-color swatch-${name}" aria-hidden="true"></span>
@@ -39,6 +40,7 @@ export function designSystem(stylesheet) {
       <header class="guide-intro">
         <h1>Design system</h1>
         <p>Brand, tokens, and live controls used in Forward Loop.</p>
+        <p><a class="preview-entry" href="/design-system/themes">Compare palette previews <span aria-hidden="true">→</span></a></p>
         <nav class="guide-nav" aria-label="Design system sections">
           <a href="#branding">Branding</a><a href="#colors">Colors</a>
           <a href="#type">Typography and spacing</a><a href="#controls">Controls</a>
@@ -88,7 +90,7 @@ export function designSystem(stylesheet) {
               <button type="submit" disabled>Disabled</button>
             </div>
             <p><a href="#patterns">Text link to review patterns</a></p>
-            <p class="meta">Buttons change fill or border on hover. Links use underlines.</p>
+            <p class="meta">Buttons and links use a tint on hover and a visible outline for keyboard focus.</p>
           </article>
           <article class="card">
             <h3>Fields</h3>
