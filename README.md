@@ -72,4 +72,4 @@ Use the proposal ID and revision shown in the output. To request a refinement, p
 
 After creating a proposal, run `npm start -- .local/pilot.sqlite` and open [the local inbox](http://127.0.0.1:4317/). The dashboard uses the same proposal history as the CLI. Select a proposal to inspect its evidence, compare revisions or record a decision. Use synthetic data with this loopback-only pilot.
 
-Open [Design system](http://127.0.0.1:4317/design-system) from the dashboard to inspect the brand and controls. [Palette previews](http://127.0.0.1:4317/design-system/themes) compares proposed light and dark colors and three typefaces. [Shared stylesheet source](https://github.com/OneBitForward/platform/blob/45bc7aa92960e16c84f04773b37f6718a1eac651/packages/design-system/base.css)
+Open the [design system](http://127.0.0.1:4317/design-system) for the brand, colors, type and live controls. The dashboard follows the system theme. The header controls preview light or dark on the current page. [Shared stylesheet source](https://github.com/OneBitForward/platform/blob/941f1d7069fdb3ce3c5fc7af1717e7172e12eba8/packages/design-system/base.css)

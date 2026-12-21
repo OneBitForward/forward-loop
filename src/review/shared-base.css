@@ -1,18 +1,24 @@
 :root {
-  color-scheme: light;
-  --surface: #ffffff;
-  --background: #f5f7f6;
-  --surface-subtle: #edf2ef;
-  --text: #202b30;
-  --muted: #52636a;
-  --border: #76868a;
-  --accent: #176455;
-  --accent-text: #ffffff;
-  --accent-hover: #104c41;
-  --pending-surface: #fff3da;
-  --pending-text: #6b4609;
-  --positive-surface: #e2f2eb;
-  --positive-text: #17513e;
+  color-scheme: light dark;
+  --background: light-dark(#f8f8f6, #141413);
+  --surface: light-dark(#ffffff, #1e1e1d);
+  --surface-subtle: light-dark(#efefec, #2c2c2a);
+  --line: light-dark(#e2e2de, #393937);
+  --border: light-dark(#898984, #858581);
+  --text: light-dark(#191918, #f8f8f5);
+  --muted: light-dark(#62625e, #b5b5af);
+  --brand: light-dark(#ff5722, #ff7143);
+  --accent: light-dark(#20201e, #f6f6f1);
+  --accent-hover: light-dark(#3c3c39, #deded8);
+  --accent-text: light-dark(#ffffff, #181817);
+  --focus: light-dark(#bc390b, #ff956e);
+  --pending-surface: light-dark(#fff0db, #432e15);
+  --pending-text: light-dark(#884406, #ffc77e);
+  --positive-surface: light-dark(#e1f4eb, #17392e);
+  --positive-text: light-dark(#126143, #89e0b5);
+  --negative-surface: light-dark(#ffebeb, #482325);
+  --negative-text: light-dark(#962c36, #ffa8ae);
+
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -20,58 +26,62 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --radius-control: 0.375rem;
-  --radius-card: 0.75rem;
-  --font-body: "Avenir Next", system-ui, sans-serif;
+  --radius-control: 0.625rem;
+  --radius-card: 1rem;
+  --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-small: 0.875rem;
-  --font-title: clamp(2rem, 5vw, 3.25rem);
+  --font-title: clamp(2rem, 4vw, 2.75rem);
 }
 
-:where(*, *::before, *::after) {
-  box-sizing: border-box;
-}
+:where(*, *::before, *::after) { box-sizing: border-box; }
 
 :where(body) {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font: 1rem/1.55 var(--font-body);
+  font: 1rem/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
 }
 
 :where(h1, h2, h3) {
-  line-height: 1.18;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 :where(h1) {
   font-size: var(--font-title);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
 }
 
-:where(a) {
-  color: var(--accent);
-  font-weight: 650;
+:where(a, button) {
+  color: var(--text);
+  font-weight: 600;
   text-decoration: none;
 }
 
-:where(a:hover) {
-  background-color: var(--surface-subtle);
-}
+:where(a:hover) { background-color: var(--surface-subtle); }
 
 :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
 :where(label, legend) {
+  font-size: var(--font-small);
   font-weight: 600;
 }
 
 :where(button, input, select, textarea) {
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.4;
+  accent-color: var(--accent);
 }
 
 :where(button, input:not([type]), input[type="text"], input[type="search"], select, textarea) {
+  min-inline-size: 0;
   max-inline-size: 100%;
   min-block-size: 2.75rem;
   padding: var(--space-2) var(--space-3);
@@ -81,50 +91,52 @@
   color: var(--text);
 }
 
-:where(button:enabled) {
-  cursor: pointer;
+:where(textarea) { resize: vertical; }
+:where(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+
+:where(button) {
+  font-size: var(--font-small);
+  padding-inline: var(--space-4);
+  border-color: var(--line);
 }
 
-:where(button:enabled:hover) {
-  border-color: var(--accent);
-  background: var(--surface-subtle);
-}
+:where(button:enabled) { cursor: pointer; }
+:where(button:enabled:hover) { background: var(--surface-subtle); }
 
-:where(button[type="submit"]) {
-  border-color: var(--accent);
+:where(button[type="submit"]:not(.secondary)) {
+  border-color: transparent;
   background: var(--accent);
   color: var(--accent-text);
 }
 
-:where(button[type="submit"]:enabled:hover) {
-  background: var(--accent-hover);
-}
+:where(button[type="submit"]:not(.secondary):enabled:hover) { background: var(--accent-hover); }
 
-button.secondary {
-  color: var(--accent);
-  background: var(--surface);
-}
-
-button.secondary:enabled:hover {
+:where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  border-color: var(--line);
   background: var(--surface-subtle);
-}
-
-:where(button:disabled, input:disabled, select:disabled, textarea:disabled) {
-  opacity: 0.6;
-}
-
-:where(textarea) {
-  resize: vertical;
+  color: var(--muted);
+  opacity: 1;
 }
 
 .status {
-  display: inline-block;
-  padding: var(--space-1) var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: var(--space-1) 0.625rem;
   border-radius: 999px;
   background: var(--surface-subtle);
   color: var(--muted);
-  font-size: var(--font-small);
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.status::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  background: currentColor;
+  border-radius: 50%;
 }
 
 .status[data-state="pending"] {
@@ -135,4 +147,9 @@ button.secondary:enabled:hover {
 .status[data-state="approved"] {
   background: var(--positive-surface);
   color: var(--positive-text);
+}
+
+.status[data-state="declined"] {
+  background: var(--negative-surface);
+  color: var(--negative-text);
 }

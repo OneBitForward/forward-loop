@@ -46,6 +46,8 @@ test('the inbox supports a complete browser review and rejects a stale form', as
   const inbox = await (await fetch(origin)).text();
   assert.ok(inbox.includes(`href="${path}"`));
 
+  assert.match(inbox, /Offer both times/);
+  assert.match(inbox, /Evidence \(1\)/);
   const response = await fetch(origin + path);
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(response.headers.get('referrer-policy'), 'same-origin');
@@ -65,6 +67,8 @@ test('the inbox supports a complete browser review and rejects a stale form', as
   const comparison = await (await fetch(origin + path)).text();
   assert.match(comparison, /Revision 2 · Current/);
   assert.match(comparison, /Revision 1/);
+  assert.match(comparison, /Compare with revision 1/);
+  assert.match(comparison, /id="comparison"/);
   assert.match(comparison, /Reduce the scope/);
   assert.match(comparison, /Clarify the time labels/);
 
@@ -113,27 +117,30 @@ test('the design system is linked from the dashboard and previews the live token
   assert.match(content, /<h1>Design system<\/h1>/);
   assert.match(content, /<code>--accent<\/code>/);
   const css = await (await fetch(origin + '/review.css')).text();
-  const [, accent] = css.match(/--accent:\s*(#[\da-f]+);/i);
-  assert.ok(content.includes(accent));
+  for (const [, token, light, dark] of css.matchAll(/--([a-z-]+): light-dark\((#\w+), (#\w+)\);/g)) {
+    assert.ok(content.includes(`<code>--${token}</code>`));
+    assert.ok(content.includes(light) && content.includes(dark));
+  }
   assert.doesNotMatch(content, /undefined/i);
   assert.match(content, /<button type="submit" class="secondary">/);
   assert.match(content, /<button type="submit" disabled>/);
   assert.match(content, /<details class="evidence">/);
 });
 
-test('palette previews offer three light/dark pairs and keep candidate colors out of the default guide', async context => {
-  const { origin } = await startReview(context);
-  const guide = await (await fetch(origin + '/design-system')).text();
-  assert.match(guide, /href="\/design-system\/themes"/);
-  assert.match(guide, /#176455/);
-  assert.doesNotMatch(guide, /#2448c6/);
-
-  const response = await fetch(origin + '/design-system/themes');
-  assert.equal(response.status, 200);
-  const previews = await response.text();
-  assert.equal((previews.match(/class="theme-preview theme-/g) ?? []).length, 6);
-  assert.equal((previews.match(/name="typeface"/g) ?? []).length, 3);
-  assert.match(previews, /theme-cobalt-light/);
-  assert.match(previews, /theme-forest-dark/);
-  assert.match(previews, /theme-plum-dark/);
+test('all pages offer a system, light and dark preview without scripts or underlines', async context => {
+  const { origin, path } = await startReview(context);
+  for (const route of ['/', '/design-system', path]) {
+    const page = await (await fetch(origin + route)).text();
+    assert.match(page, /name="appearance" value="system" aria-label="system" checked/);
+    assert.match(page, /name="appearance" value="light"/);
+    assert.match(page, /name="appearance" value="dark"/);
+    assert.doesNotMatch(page, /<script/i);
+  }
+  const css = await (await fetch(origin + '/review.css')).text();
+  assert.match(css, /color-scheme: light dark/);
+  assert.match(css, /:where\(a, button\)\s*\{[^}]*text-decoration: none/);
+  assert.doesNotMatch(css, /text-decoration[^;]*underline/);
+  const oldLink = await fetch(origin + '/design-system/themes', { redirect: 'manual' });
+  assert.equal(oldLink.status, 302);
+  assert.equal(oldLink.headers.get('location'), '/design-system#colors');
 });
