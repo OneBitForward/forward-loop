@@ -2,7 +2,7 @@ import { brandLockup, brandMark, escape, icon, layout, status } from './pages.js
 
 const colors = {
   brand: 'Brand', text: 'Ink', muted: 'Muted', line: 'Divider', background: 'Canvas', surface: 'Surface',
-  'surface-subtle': 'Subtle fill', border: 'Field border', accent: 'Primary action',
+  'brand-mark': 'Mark on brand', 'surface-subtle': 'Subtle fill', border: 'Field border', accent: 'Primary action',
   'accent-text': 'Action label', 'accent-hover': 'Action hover', focus: 'Focus ring',
   'pending-surface': 'Pending fill', 'pending-text': 'Pending text',
   'positive-surface': 'Approved fill', 'positive-text': 'Approved text',

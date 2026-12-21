@@ -153,6 +153,7 @@ test('the guide offers every product palette and opens on Ember', async context 
   assert.deepEqual(palettes, [
     'ember', 'lagoon', 'iris', 'saffron', 'raspberry', 'glacier', 'cobalt-citrus', 'forest-lime', 'plum-coral',
   ]);
+  assert.match(css, /\.mark-tile \.brand-mark\s*\{[^}]*color: var\(--brand-mark\)/);
   assert.match(page, /name="palette" id="palette-ember" value="ember" checked/);
   for (const id of palettes) {
     assert.ok(page.includes(`id="palette-${id}"`));
@@ -168,6 +169,7 @@ test('each palette preserves text, field and keyboard focus contrast in both mod
   assert.ok(palettes.length);
   for (const [, id, declarations] of palettes) {
     const colors = [...(common + declarations).matchAll(/--([a-z-]+): light-dark\((#\w+), (#\w+)\);/g)];
+    if (id === 'iris') assert.match(declarations, /--brand-mark: light-dark\(#ffffff, #191918\);/);
     for (const [mode, index] of [['light', 2], ['dark', 3]]) {
       const values = new Map(colors.map(match => [match[1], luminance(match[index])]));
       checkContrast(values, `${id} ${mode}`);
@@ -196,6 +198,7 @@ function checkContrast(values, mode) {
     check('focus', surface, 3);
     check('border', surface, 3);
   }
+  check('brand-mark', 'brand', 3);
   check('accent-text', 'accent');
   check('accent-text', 'accent-hover');
   for (const name of ['pending', 'positive', 'negative']) check(`${name}-text`, `${name}-surface`);

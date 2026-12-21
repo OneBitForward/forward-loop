@@ -52,7 +52,7 @@
 }
 
 .mark-tile { background: var(--brand); }
-.mark-tile .brand-mark { width: clamp(4rem, 8vw, 7rem); color: #191918; }
+.mark-tile .brand-mark { width: clamp(4rem, 8vw, 7rem); color: var(--brand-mark); }
 .swatches, .examples { display: grid; gap: var(--space-4); }
 .swatches { grid-template-columns: repeat(6, 1fr); list-style: none; padding: 0; }
 .swatches li { display: grid; gap: var(--space-1); font-size: var(--font-small); }

@@ -30,6 +30,7 @@
   --text: light-dark(#191918, #f8f8f5);
   --muted: light-dark(#62625e, #b5b5af);
   --brand: light-dark(#ff5722, #ff7143);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#20201e, #f6f6f1);
   --accent-hover: light-dark(#3c3c39, #deded8);
   --accent-text: light-dark(#ffffff, #181817);
@@ -45,6 +46,7 @@
   --text: light-dark(#092e30, #e5faf5);
   --muted: light-dark(#456561, #a0c5bf);
   --brand: light-dark(#00b99e, #23dfbc);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#00675e, #52e3c2);
   --accent-hover: light-dark(#004e48, #83f4d8);
   --accent-text: light-dark(#ffffff, #062a25);
@@ -60,6 +62,7 @@
   --text: light-dark(#231e40, #f5f1ff);
   --muted: light-dark(#605a7c, #c0b9dc);
   --brand: light-dark(#8054ff, #a08bff);
+  --brand-mark: light-dark(#ffffff, #191918);
   --accent: light-dark(#6035cb, #bba5ff);
   --accent-hover: light-dark(#4924a9, #d1c2ff);
   --accent-text: light-dark(#ffffff, #221944);
@@ -75,6 +78,7 @@
   --text: light-dark(#382313, #fff5dd);
   --muted: light-dark(#735a41, #d8bd95);
   --brand: light-dark(#ffb800, #ffc536);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#764008, #ffcd60);
   --accent-hover: light-dark(#572c06, #ffdf96);
   --accent-text: light-dark(#ffffff, #33200a);
@@ -90,6 +94,7 @@
   --text: light-dark(#3d1223, #fff1f5);
   --muted: light-dark(#755365, #deb2c5);
   --brand: light-dark(#f43775, #ff5991);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#b21350, #ff8eb1);
   --accent-hover: light-dark(#8b0a3b, #ffb1c9);
   --accent-text: light-dark(#ffffff, #420d22);
@@ -105,6 +110,7 @@
   --text: light-dark(#102c43, #e9f6ff);
   --muted: light-dark(#465f74, #aac7dc);
   --brand: light-dark(#15abea, #39caff);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#005d92, #74d1ff);
   --accent-hover: light-dark(#004774, #ace4ff);
   --accent-text: light-dark(#ffffff, #062438);
@@ -120,6 +126,7 @@
   --text: light-dark(#172448, #f0f3ff);
   --muted: light-dark(#4e5e80, #b3c0e0);
   --brand: light-dark(#e6a700, #ffd457);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#2448c6, #9ab3ff);
   --accent-hover: light-dark(#1a3598, #b9c9ff);
   --accent-text: light-dark(#ffffff, #10172b);
@@ -135,6 +142,7 @@
   --text: light-dark(#142b21, #f0f8e9);
   --muted: light-dark(#466052, #bdd2c4);
   --brand: light-dark(#8ebc2e, #52d999);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#105d42, #b6eb65);
   --accent-hover: light-dark(#08452e, #c9f693);
   --accent-text: light-dark(#ffffff, #14281c);
@@ -150,6 +158,7 @@
   --text: light-dark(#321d38, #fff0f8);
   --muted: light-dark(#6b4c6a, #e2becf);
   --brand: light-dark(#ed7d65, #f09ee4);
+  --brand-mark: light-dark(#191918, #191918);
   --accent: light-dark(#81356f, #ffac96);
   --accent-hover: light-dark(#632552, #ffc0b0);
   --accent-text: light-dark(#ffffff, #321d38);
