@@ -120,3 +120,20 @@ test('the design system is linked from the dashboard and previews the live token
   assert.match(content, /<button type="submit" disabled>/);
   assert.match(content, /<details class="evidence">/);
 });
+
+test('palette previews offer three light/dark pairs and keep candidate colors out of the default guide', async context => {
+  const { origin } = await startReview(context);
+  const guide = await (await fetch(origin + '/design-system')).text();
+  assert.match(guide, /href="\/design-system\/themes"/);
+  assert.match(guide, /#176455/);
+  assert.doesNotMatch(guide, /#2448c6/);
+
+  const response = await fetch(origin + '/design-system/themes');
+  assert.equal(response.status, 200);
+  const previews = await response.text();
+  assert.equal((previews.match(/class="theme-preview theme-/g) ?? []).length, 6);
+  assert.equal((previews.match(/name="typeface"/g) ?? []).length, 3);
+  assert.match(previews, /theme-cobalt-light/);
+  assert.match(previews, /theme-forest-dark/);
+  assert.match(previews, /theme-plum-dark/);
+});

@@ -50,7 +50,12 @@
 
 :where(a) {
   color: var(--accent);
-  text-underline-offset: 0.18em;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+:where(a:hover) {
+  background-color: var(--surface-subtle);
 }
 
 :where(a, button, input, select, textarea, summary):focus-visible {
