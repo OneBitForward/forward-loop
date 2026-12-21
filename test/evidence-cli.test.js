@@ -149,3 +149,88 @@ test('manual reports need distinct reporters to support a draft', context => {
   assert.equal(draft.independentReports, 2);
   assert.equal(draft.reproduced, false);
 });
+
+test('proposal decisions bind to the reviewed revision and preserve evidence snapshots', context => {
+  const { directory, database } = workspace(context);
+  const review = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  const group = 'scheduling/ambiguous-local-time';
+  run(database, 'add-project', 'reminders', 'Reminders');
+  run(database, 'add-project', 'other', 'Other Project');
+  run(database, 'intake', 'reminders', fixture);
+
+  const proposal = run(database, 'create-proposal', 'reminders', group, review);
+  const id = String(proposal.id);
+  const original = proposal.revisions[0].draft;
+  expectFailure(database, /awaiting a decision/, 'create-proposal', 'reminders', group, review);
+  expectFailure(database, /Unknown proposal/, 'approve', 'other', id, '1', 'Out of scope');
+
+  const revised = join(directory, 'revised.json');
+  writeFileSync(revised, JSON.stringify({ ...original, scope: 'Offer both 01:30 choices' }));
+  run(database, 'move-evidence', 'reminders', 'pilot-feedback', 'report-1', 'scheduling/separate-issue');
+  const refinement = run(database, 'refine', 'reminders', id, '1', revised, 'Narrow the scope');
+  assert.equal(refinement.revisions[0].decision.outcome, 'refined');
+  assert.equal(refinement.revisions[0].draft.evidence.length, 3);
+  assert.equal(refinement.revisions[1].draft.evidence.length, 2);
+  assert.equal(refinement.revisions[1].draft.scope, 'Offer both 01:30 choices');
+  assert.equal(refinement.revisions[1].decision, null);
+  expectFailure(database, /Stale revision/, 'approve', 'reminders', id, '1', 'Old revision');
+
+  run(database, 'approve', 'reminders', id, '2', 'Scope and evidence agreed');
+  expectFailure(database, /already has a decision/, 'decline', 'reminders', id, '2', 'Repeated decision');
+  expectFailure(database, /already records a decision/, 'create-proposal', 'reminders', group, revised);
+  const history = run(database, 'show-proposal', 'reminders', id);
+  const decision = history.revisions[1].decision;
+  assert.equal(decision.outcome, 'approved');
+  assert.equal(decision.actor, 'local-director');
+  assert.equal(decision.reason, 'Scope and evidence agreed');
+  assert.ok(Number.isFinite(Date.parse(decision.decidedAt)));
+});
+
+test('concurrent decisions resolve once and new evidence can reopen a declined issue', async context => {
+  const { directory, database } = workspace(context);
+  const group = 'scheduling/ambiguous-local-time';
+  const review = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  run(database, 'add-project', 'reminders', 'Reminders');
+  run(database, 'intake', 'reminders', fixture);
+  const { id } = run(database, 'create-proposal', 'reminders', group, review);
+  const args = [cli, database, 'decline', 'reminders', String(id), '1', 'Keep observing'];
+  const results = await Promise.allSettled([
+    execFileAsync(process.execPath, args),
+    execFileAsync(process.execPath, args),
+  ]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.match(results.find(result => result.status === 'rejected').reason.stderr, /already has a decision/);
+  expectFailure(database, /already records a decision/, 'create-proposal', 'reminders', group, review);
+
+  run(database, 'record-report', 'reminders', 'follow-up', 'third-reporter', '2026-11-02T06:35:00Z', 'Synthetic follow-up');
+  run(database, 'move-evidence', 'reminders', 'manual', 'follow-up', group);
+  const reopened = run(database, 'create-proposal', 'reminders', group, review);
+  assert.notEqual(reopened.id, id);
+  assert.equal(reopened.revisions[0].draft.evidence.length, 4);
+
+  const invalid = join(directory, 'invalid.json');
+  const [record] = JSON.parse(readFileSync(fixture, 'utf8'));
+  writeFileSync(invalid, JSON.stringify([{ ...record, sourceId: '\ud800' }]));
+  assert.deepEqual(run(database, 'intake', 'reminders', invalid), { imported: 0, duplicates: 0, quarantined: 1 });
+  assert.match(run(database, 'list-quarantine', 'reminders')[0].reason, /valid, non-empty Unicode/);
+});
+
+test('confirming reproduction can reopen a proposal without changing its source IDs', context => {
+  const { directory, database } = workspace(context);
+  const review = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  const group = 'scheduling/ambiguous-local-time';
+  const records = JSON.parse(readFileSync(fixture, 'utf8'));
+  delete records.find(record => record.kind === 'check').reproduced;
+  const input = join(directory, 'pending.json');
+  writeFileSync(input, JSON.stringify(records));
+  run(database, 'add-project', 'reminders', 'Reminders');
+  run(database, 'intake', 'reminders', input);
+  const original = run(database, 'create-proposal', 'reminders', group, review);
+  run(database, 'decline', 'reminders', String(original.id), '1', 'Confirm reproduction first');
+
+  run(database, 'intake', 'reminders', fixture);
+  const reopened = run(database, 'create-proposal', 'reminders', group, review);
+  assert.notEqual(reopened.id, original.id);
+  assert.equal(reopened.revisions[0].draft.reproduced, true);
+  assert.deepEqual(reopened.revisions[0].draft.evidence, original.revisions[0].draft.evidence);
+});
