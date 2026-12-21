@@ -72,4 +72,4 @@ Use the proposal ID and revision shown in the output. To request a refinement, p
 
 After creating a proposal, run `npm start -- .local/pilot.sqlite` and open [the local inbox](http://127.0.0.1:4317/). The dashboard uses the same proposal history as the CLI. Select a proposal to inspect its evidence, compare revisions or record a decision. Use synthetic data with this loopback-only pilot.
 
-The shared stylesheet is a pinned copy of the OneBit Forward design system. [Platform source](https://github.com/OneBitForward/platform/blob/8b56ea2/packages/design-system/base.css)
+The shared stylesheet is a pinned copy of the OneBit Forward design system. The Forward Loop header takes its warm surface and editorial typography from Dividendswork’s design direction. [Platform source](https://github.com/OneBitForward/platform/blob/8b56ea2/packages/design-system/base.css)
