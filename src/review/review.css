@@ -1,11 +1,17 @@
+:root {
+  --masthead: #faf7f2;
+  --masthead-border: #e5e0d8;
+  --font-wordmark: gdsherpa, "gdsherpaVF4 fallback", Helvetica, Arial, sans-serif;
+}
+
 .wrap {
   width: min(74rem, calc(100% - 2 * var(--space-5)));
   margin-inline: auto;
 }
 
 .masthead {
-  background: #faf7f2;
-  border-bottom: 1px solid #e5e0d8;
+  background: var(--masthead);
+  border-bottom: 1px solid var(--masthead-border);
 }
 
 .masthead-inner {
@@ -28,13 +34,16 @@
 }
 
 .brand:hover .wordmark {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
+  color: var(--accent);
 }
 
+.brand-label { display: grid; gap: 0.125rem; }
+
 .wordmark {
-  font: 700 clamp(1.375rem, 3.5vw, 1.625rem)/1.2 gdsherpa, "gdsherpaVF4 fallback", Helvetica, Arial, sans-serif;
+  font: 700 clamp(1.375rem, 3.5vw, 1.625rem)/1.1 var(--font-wordmark);
 }
+
+.wordmark > span { font-weight: 400; }
 
 .brand-mark {
   position: relative;
@@ -66,6 +75,23 @@
   color: var(--muted);
   font-size: var(--font-small);
 }
+
+.master-brand { font-size: 0.75rem; }
+
+.main-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.main-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: var(--font-small);
+}
+
+.main-nav a[aria-current="page"] { color: var(--text); font-weight: 700; }
 
 main {
   padding-block: clamp(2rem, 6vw, 4.25rem) var(--space-7);
@@ -145,11 +171,6 @@ form { display: grid; gap: var(--space-2); }
 
 form label:not(:first-child) { margin-top: var(--space-2); }
 .actions { justify-content: flex-start; margin-top: var(--space-2); }
-
-button.secondary {
-  color: var(--accent);
-  background: var(--surface);
-}
 
 .notice {
   border-inline-start: 0.25rem solid var(--pending-text);

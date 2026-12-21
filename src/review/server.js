@@ -2,10 +2,11 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { ReviewError } from '../evidence-store.js';
 import { errorPage, inbox, proposalPage, proposalPath } from './pages.js';
+import { designSystem, swatchStyles } from './design-system.js';
 
 const route = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)\/proposals\/([1-9][0-9]*)(\/decision)?$/;
-const stylesheet = ['shared-base.css', 'review.css']
-  .map(name => readFileSync(new URL(name, import.meta.url), 'utf8')).join('\n');
+const stylesheet = ['shared-base.css', 'review.css', 'design-system.css']
+  .map(name => readFileSync(new URL(name, import.meta.url), 'utf8')).join('\n') + '\n' + swatchStyles;
 const securityHeaders = {
   'Cache-Control': 'no-store',
   'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -60,6 +61,9 @@ export function createReviewServer(store) {
       }
       if (request.method === 'GET' && request.url === '/') {
         return reply(response, 200, inbox(store.listProposals()));
+      }
+      if (request.method === 'GET' && request.url === '/design-system') {
+        return reply(response, 200, designSystem(stylesheet));
       }
       const match = route.exec(request.url);
       if (!match) throw new ReviewError('Page not found.', 404);

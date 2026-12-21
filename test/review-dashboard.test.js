@@ -101,3 +101,22 @@ test('the local app rejects cross-origin decisions and routes outside the projec
   assert.equal(status, 403);
   assert.equal((await submit(origin, path, decision)).status, 303);
 });
+
+test('the design system is linked from the dashboard and previews the live tokens and controls', async context => {
+  const { origin } = await startReview(context);
+  const inbox = await (await fetch(origin)).text();
+  assert.match(inbox, /href="\/design-system">Design system/);
+  const guide = await fetch(origin + '/design-system');
+  assert.equal(guide.status, 200);
+  const content = await guide.text();
+  assert.match(content, /href="\/design-system" aria-current="page"/);
+  assert.match(content, /<h1>Design system<\/h1>/);
+  assert.match(content, /<code>--accent<\/code>/);
+  const css = await (await fetch(origin + '/review.css')).text();
+  const [, accent] = css.match(/--accent:\s*(#[\da-f]+);/i);
+  assert.ok(content.includes(accent));
+  assert.doesNotMatch(content, /undefined/i);
+  assert.match(content, /<button type="submit" class="secondary">/);
+  assert.match(content, /<button type="submit" disabled>/);
+  assert.match(content, /<details class="evidence">/);
+});

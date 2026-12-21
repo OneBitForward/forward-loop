@@ -1,14 +1,22 @@
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escape = text => String(text).replace(/[&<>"']/g, character => entities[character]);
+export const escape = text => String(text).replace(/[&<>"']/g, character => entities[character]);
 const statusLabel = { pending: 'Needs decision', approved: 'Approved', declined: 'Declined', refined: 'Refined' };
 
 export const proposalPath = (project, id) => `/projects/${encodeURIComponent(project)}/proposals/${id}`;
 
-function status(outcome = 'pending') {
+export function status(outcome = 'pending') {
   return `<span class="status" data-state="${outcome}">${statusLabel[outcome]}</span>`;
 }
 
-function layout(title, content) {
+export function brandLockup() {
+  return `<span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-label">
+      <span class="wordmark">Forward <span>Loop</span></span>
+      <span class="master-brand">OneBit Forward</span>
+    </span>`;
+}
+
+export function layout(title, content, current = 'inbox') {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -20,13 +28,15 @@ function layout(title, content) {
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <header class="masthead">
-    <nav class="wrap masthead-inner" aria-label="Main">
+    <div class="wrap masthead-inner">
       <a class="brand" href="/" aria-label="Forward Loop home">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span class="wordmark">Forward Loop</span>
+        ${brandLockup()}
       </a>
-      <span class="master-brand">OneBit Forward</span>
-    </nav>
+      <nav class="main-nav" aria-label="Main">
+        <a href="/"${current === 'inbox' ? ' aria-current="page"' : ''}>Review inbox</a>
+        <a href="/design-system"${current === 'design' ? ' aria-current="page"' : ''}>Design system</a>
+      </nav>
+    </div>
   </header>
   <main class="wrap" id="content" tabindex="-1">${content}</main>
 </body>
@@ -141,9 +151,9 @@ export function proposalPage(proposal, message) {
     ${current.decision ? '' : decisionForms(proposalPath(proposal.projectId, proposal.id), current)}
     ${older.length ? `<details class="history"><summary>Earlier revisions (${older.length})</summary>
       <div class="revisions">${older.map(entry => revisionCard(entry, current.draft.title)).join('')}</div>
-    </details>` : ''}`);
+    </details>` : ''}`, null);
 }
 
 export function errorPage(title, message) {
-  return layout(title, `<h1>${escape(title)}</h1><p>${escape(message)}</p><a href="/">Review inbox</a>`);
+  return layout(title, `<h1>${escape(title)}</h1><p>${escape(message)}</p><a href="/">Review inbox</a>`, null);
 }
