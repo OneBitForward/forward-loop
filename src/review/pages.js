@@ -1,11 +1,11 @@
-const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-export const escape = text => String(text).replace(/[&<>"']/g, character => entities[character]);
+import { button, checkbox, escape, radio, statusBadge, textField, textArea } from './shared-controls.mjs';
+
 const statusLabel = { pending: 'Needs decision', approved: 'Approved', declined: 'Declined', refined: 'Refined' };
 
 export const proposalPath = (project, id) => `/projects/${encodeURIComponent(project)}/proposals/${id}`;
 
 export function status(outcome = 'pending') {
-  return `<span class="status" data-state="${outcome}">${statusLabel[outcome]}</span>`;
+  return statusBadge(statusLabel[outcome], outcome);
 }
 
 export function brandMark() {
@@ -39,7 +39,7 @@ export function icon(name) {
 function appearance() {
   return `<fieldset class="appearance" aria-label="Preview this page">
     ${['system', 'light', 'dark'].map(mode => `<label title="Preview this page in ${mode} mode">
-      <input type="radio" name="appearance" value="${mode}" aria-label="${mode}"${mode === 'system' ? ' checked' : ''}>
+      ${radio({ name: 'appearance', value: mode, label: mode, checked: mode === 'system' })}
       ${icon(mode)}
     </label>`).join('')}
   </fieldset>`;
@@ -139,20 +139,17 @@ function revisionCard({ revision, createdAt, draft, decision }, currentTitle, cu
 function decisionForms(path, { revision, draft }) {
   const action = `${path}/decision`;
   const version = `<input type="hidden" name="revision" value="${revision}">`;
-  const field = (name, label, value, multiline = false) => `<label for="refine-${name}">${label}</label>${
-    multiline
-      ? `<textarea id="refine-${name}" name="${name}" rows="3"${name === 'scope' ? ' required' : ''}>${escape(value)}</textarea>`
-      : `<input id="refine-${name}" name="${name}" type="text" value="${escape(value)}" required>`
-  }`;
+  const field = (name, label, value, multiline = false) => (multiline ? textArea : textField)({
+    id: `refine-${name}`, name, label, value, required: !multiline || name === 'scope',
+  });
   return `<section class="card decision-panel" aria-labelledby="decision">
     <h2 id="decision">Decide on revision ${revision}</h2>
     <form method="post" action="${action}">
       ${version}
-      <label for="decision-reason">Reason</label>
-      <textarea id="decision-reason" name="reason" rows="2" required></textarea>
+      ${textArea({ id: 'decision-reason', name: 'reason', label: 'Reason', rows: 2, required: true })}
       <div class="actions">
-        <button type="submit" name="outcome" value="approved">Approve revision</button>
-        <button type="submit" class="secondary" name="outcome" value="declined">Decline</button>
+        ${button('Approve revision', { submit: true, name: 'outcome', value: 'approved' })}
+        ${button('Decline', { submit: true, secondary: true, name: 'outcome', value: 'declined' })}
       </div>
     </form>
     <details class="refine">
@@ -165,9 +162,8 @@ function decisionForms(path, { revision, draft }) {
         ${field('cost', 'Estimated cost', draft.cost)}
         ${field('unknowns', 'Unknowns, one per line', draft.unknowns.join('\n'), true)}
         ${field('alternatives', 'Alternatives, one per line', draft.alternatives.join('\n'), true)}
-        <label for="refinement-reason">Reason for refinement</label>
-        <textarea id="refinement-reason" name="reason" rows="2" required></textarea>
-        <div class="actions"><button type="submit">Save new revision</button></div>
+        ${textArea({ id: 'refinement-reason', name: 'reason', label: 'Reason for refinement', rows: 2, required: true })}
+        <div class="actions">${button('Save new revision', { submit: true })}</div>
       </form>
     </details>
   </section>`;
@@ -182,7 +178,7 @@ export function proposalPage(proposal, message) {
     <p class="meta">${escape(proposal.projectName)} · Proposal ${proposal.id}</p>
     <h1>${escape(current.draft.title)}</h1>
     ${message ? `<p class="notice" role="alert">${escape(message)}</p>` : ''}
-    ${previous ? `<label class="compare"><input type="checkbox" aria-controls="comparison"> Compare with revision ${previous.revision}</label>` : ''}
+    ${previous ? checkbox({ label: `Compare with revision ${previous.revision}`, className: 'compare', controls: 'comparison' }) : ''}
     <div class="review-grid">
       ${revisionCard(current, current.draft.title, true)}
       ${previous ? `<div id="comparison">${revisionCard(previous, current.draft.title)}</div>` : ''}

@@ -156,7 +156,7 @@ test('the guide offers every product palette and opens on Ember', async context 
     'ember', 'lagoon', 'iris', 'saffron', 'raspberry', 'glacier', 'cobalt-citrus', 'forest-lime', 'plum-coral',
   ]);
   assert.match(css, /\.mark-tile \.brand-mark\s*\{[^}]*color: var\(--brand-mark\)/);
-  assert.match(page, /name="palette" id="palette-ember" value="ember" checked/);
+  assert.match(page, /id="palette-ember" name="palette" value="ember" checked/);
   for (const id of palettes) {
     assert.ok(page.includes(`id="palette-${id}"`));
     assert.ok(css.includes(`:root:has(#palette-${id}:checked)`));
