@@ -8,28 +8,24 @@ const pairing = { botId: '123', chatId: 123, userId: 456, projectId: 'reminders'
 const status = { projectName: 'Reminders', pending: 1, decided: 0 };
 const quietHours = { timeZone: 'Europe/Bucharest', start: '22:00', end: '08:00' };
 
-test('Qwen3 Coder 30B sees the supplied work context only through a cloud-disabled local runtime', async () => {
-  const calls = [];
-  let cloudDisabled = true;
+test('Codex receives only the question, project references, status and bounded recent context', async () => {
+  let available = true;
   const ask = createTelegramAnswer({
     loadContext: async () => [{ name: 'Backlog', text: 'Use synthetic inputs first.' }],
-    send: async (path, request) => {
-      calls.push(path);
-      if (path === '/api/status') return { cloud: { disabled: cloudDisabled } };
-      if (path === '/api/tags') return { models: [{ name: 'qwen3-coder:30b', size: 100, digest: 'local-digest' }] };
-      assert.equal(request.body.model, 'qwen3-coder:30b');
-      const data = JSON.parse(request.body.messages[1].content);
+    converse: async prompt => {
+      if (!available) throw new Error('Codex unavailable');
+      const data = JSON.parse(prompt.split('\n').at(-1));
       assert.equal(data.question, 'What is next?');
       assert.deepEqual(data.context, [{ name: 'Backlog', text: 'Use synthetic inputs first.' }]);
       assert.deepEqual(data.status, status);
-      return { done: true, message: { content: 'Use synthetic inputs first [Backlog].' } };
+      return 'Use synthetic inputs first [Backlog].';
     },
   });
-  assert.match((await ask({ question: 'What is next?', status, history: [] })).text, /Backlog.*\n\nModel: qwen3-coder:30b/s);
-  cloudDisabled = false;
-  calls.length = 0;
-  assert.match((await ask({ question: 'What is next?', status, history: [] })).text, /could not answer/);
-  assert.deepEqual(calls, ['/api/status']);
+  assert.match((await ask({ question: 'What is next?', status, history: [] })).text, /Backlog.*\n\nCodex · Forward Loop/s);
+  available = false;
+  const fallback = await ask({ question: 'What is next?', status, history: [] });
+  assert.match(fallback.text, /Codex could not answer/);
+  assert.equal(fallback.answer, undefined);
 });
 
 test('paired questions get one reply and provide context for follow-ups without replaying inference', async context => {
