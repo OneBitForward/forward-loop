@@ -2,12 +2,11 @@
 
 ## Local inference on the Mac Studio
 
-The M4 Max Mac has 64 GiB of unified memory. Ollama was absent at the December 21, 2026 inventory.
+The M4 Max Mac has 64 GiB of unified memory. Ollama runs locally on the Mac Studio.
 
 1. Install [Ollama for macOS](https://docs.ollama.com/macos) on loopback. Run `ollama list`, then `ollama pull qwen3:4b`. [Qwen3 4B](https://ollama.com/library/qwen3:4b) is the first candidate for short digests. Compare the original 32B candidate if quality falls short.
-2. Build a CLI that passes redacted excerpts and source IDs to the [local chat API](https://docs.ollama.com/api/chat). Return a cited summary or suggested classification with timing and model identity. Treat feedback as data. Limit the adapter to drafting.
-3. Record runtime version, model digest and quantization. Compare accuracy, omissions, privacy, latency, memory during builds and cloud tokens saved against an accepted baseline. Test conflicting reports, missing evidence and hostile instructions. Reject models that fabricate sources, disclose private data or miss critical incidents.
-4. Trigger alerts from stored events. On timeout, model outage or invalid citations, render the message from recorded fields.
+2. Run `npm run evaluate:local` for the synthetic fixture. The command records runtime, model identity, quantization, latency and token counts. It requires a complete exact quote for every source and falls back to recorded excerpts if validation fails or Ollama is unavailable.
+3. Before accepting a model for summaries, measure factual accuracy, omissions, privacy, latency, memory and tokens saved against the recorded evidence. Test conflicting reports, missing evidence and hostile instructions. Keep routine notifications generated from stored fields until this evaluation passes.
 
 ## When to contact the Product Director
 
