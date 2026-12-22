@@ -27,8 +27,8 @@ async function main(args) {
       else {
         const shutdown = new AbortController();
         const stop = () => shutdown.abort();
-        process.once('SIGINT', stop);
-        process.once('SIGTERM', stop);
+        process.on('SIGINT', stop);
+        process.on('SIGTERM', stop);
         try {
           report({ worker: 'started' });
           await watchTelegram(cycle, { signal: shutdown.signal, report });
