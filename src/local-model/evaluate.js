@@ -1,5 +1,5 @@
 const endpoint = 'http://127.0.0.1:11434';
-const model = 'qwen3:4b';
+const models = new Set(['qwen3:4b', 'qwen3:8b', 'qwen3:32b']);
 
 async function request(path, fetcher, options = {}) {
   const response = await fetcher(endpoint + path, {
@@ -22,7 +22,8 @@ function exactQuotes(findings, sources) {
   });
 }
 
-export async function evaluateLocalModel(records, fetcher = fetch) {
+export async function evaluateLocalModel(records, { fetcher = fetch, model = 'qwen3:4b' } = {}) {
+  if (!models.has(model)) throw new Error('Choose a supported local Qwen3 model');
   const sources = records.map(({ sourceId, kind, excerpt }) => ({ sourceId, kind, excerpt }));
   const fallback = sources.map(({ sourceId, kind, excerpt }) => ({ sourceId, kind, quote: excerpt }));
   const start = performance.now();

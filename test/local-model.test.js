@@ -24,7 +24,7 @@ function localModel(output, doneReason = 'stop') {
 }
 
 test('evaluation reports identity and accepts exact evidence for every citation', async () => {
-  const result = await evaluateLocalModel(records, localModel(JSON.stringify({ findings })));
+  const result = await evaluateLocalModel(records, { fetcher: localModel(JSON.stringify({ findings })) });
   assert.equal(result.source, 'local-model');
   assert.equal(result.digest, 'test-digest');
   assert.deepEqual(result.findings, findings);
@@ -39,17 +39,24 @@ test('missing, altered or truncated model output falls back to the recorded evid
     ['not JSON', 'stop'],
     ['null', 'stop'],
   ]) {
-    const result = await evaluateLocalModel(records, localModel(output, reason));
+    const result = await evaluateLocalModel(records, { fetcher: localModel(output, reason) });
     assert.equal(result.reason, 'invalid-extraction');
     assert.deepEqual(result.findings, findings);
   }
   const handle = localModel(JSON.stringify({ findings }));
-  const nullEnvelope = await evaluateLocalModel(records, (url, options) => url.endsWith('/api/chat')
-    ? Response.json(null)
-    : handle(url, options));
+  const nullEnvelope = await evaluateLocalModel(records, {
+    fetcher: (url, options) => url.endsWith('/api/chat') ? Response.json(null) : handle(url, options),
+  });
   assert.equal(nullEnvelope.reason, 'invalid-extraction');
   assert.deepEqual(nullEnvelope.findings, findings);
-  const offline = await evaluateLocalModel(records, async () => { throw new Error('offline'); });
+  const offline = await evaluateLocalModel(records, { fetcher: async () => { throw new Error('offline'); } });
   assert.equal(offline.reason, 'local-model-unavailable');
   assert.deepEqual(offline.findings, findings);
+});
+
+test('evaluation rejects models outside the local evaluation set', async () => {
+  await assert.rejects(evaluateLocalModel(records, {
+    model: 'cloud-model',
+    fetcher: () => assert.fail('Unexpected inference request'),
+  }), /supported local Qwen3 model/);
 });
