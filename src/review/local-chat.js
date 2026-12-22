@@ -14,7 +14,7 @@ export function localChatPage({ models = [], model, question = '', answer, error
       </section>` : ''}
       ${models.length || question ? `<form class="card chat-form" action="/local-models" method="post">
         ${selectField({ id: 'chat-model', name: 'model', label: 'Model', required: true, disabled: !models.length,
-          value: model ?? (models.includes('qwen3:8b') ? 'qwen3:8b' : models[0]),
+          value: model ?? (['qwen3-coder:30b', 'qwen3:8b'].find(candidate => models.includes(candidate)) ?? models[0]),
           options: models.map(name => ({ label: name, value: name })) })}
         ${textArea({ id: 'chat-question', name: 'question', label: 'Question', rows: 4, value: question, required: true })}
         <div class="actions">${button('Ask model', { submit: true, disabled: !models.length })}</div>

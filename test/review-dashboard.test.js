@@ -216,6 +216,7 @@ test('local model questions are routed only from the same origin and answers are
   const chat = createLocalChat(async (path, request) => {
     if (path === '/api/tags') return { models: [
       { name: 'qwen3:8b', size: 100, digest: 'local' },
+      { name: 'qwen3-coder:30b', size: 100, digest: 'large-local' },
       { name: 'example:cloud', size: 100, digest: 'remote' },
       { name: 'remote:latest', size: 100, digest: 'remote', remote_host: 'https://example.test' },
     ] };
@@ -227,6 +228,7 @@ test('local model questions are routed only from the same origin and answers are
   const page = await (await fetch(url)).text();
   assert.match(page, /<a href="\/local-models" aria-current="page">/);
   assert.match(page, /qwen3:8b/);
+  assert.match(page, /<option value="qwen3-coder:30b" selected>/);
   assert.doesNotMatch(page, /example:cloud|remote:latest/);
 
   const ask = (model, question, sender = origin) => fetch(url, {

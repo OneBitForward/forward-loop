@@ -15,6 +15,11 @@ function pairedText(pairing, update) {
   return typeof message.text === 'string' ? message.text.trim() : null;
 }
 
+export function telegramQuestion(pairing, update) {
+  const text = pairedText(pairing, update);
+  return text && !text.startsWith('/') ? text : null;
+}
+
 export function telegramStatusReply(store, pairing, update) {
   if (pairedText(pairing, update) !== '/status') return null;
   const { projectId, chatId } = pairing;

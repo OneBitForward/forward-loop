@@ -30,6 +30,12 @@ export class TelegramJournal {
           received_at INTEGER NOT NULL
         ) STRICT;
 
+        CREATE TABLE IF NOT EXISTS telegram_answers (
+          update_id INTEGER PRIMARY KEY REFERENCES telegram_updates(id),
+          question TEXT NOT NULL,
+          answer TEXT NOT NULL
+        ) STRICT;
+
         CREATE TABLE IF NOT EXISTS telegram_deliveries (
           key TEXT PRIMARY KEY NOT NULL,
           chat_id INTEGER NOT NULL,
@@ -55,6 +61,18 @@ export class TelegramJournal {
 
   offset() {
     return this.#database.prepare('SELECT next_offset FROM telegram_cursor WHERE id = 1').get().next_offset;
+  }
+
+  hasHandled(updateId) {
+    return Boolean(this.#database.prepare('SELECT 1 FROM telegram_updates WHERE id = ?').get(updateId));
+  }
+
+  recentAnswers() {
+    return this.#database.prepare(`
+      SELECT a.question, a.answer FROM telegram_answers a
+      JOIN telegram_deliveries d ON d.key = 'reply/' || a.update_id
+      WHERE d.state = 'sent' ORDER BY d.rowid DESC LIMIT 3
+    `).all().reverse();
   }
 
   #transaction(operation) {
@@ -92,6 +110,10 @@ export class TelegramJournal {
         const reply = replyFor(update);
         if (reply) {
           this.#enqueue(`reply/${id}`, reply.chatId, reply.text, now);
+          if (reply.question && reply.answer) {
+            this.#database.prepare('INSERT INTO telegram_answers (update_id, question, answer) VALUES (?, ?, ?)')
+              .run(id, reply.question, reply.answer);
+          }
           if (reply.note) {
             this.#database.prepare('INSERT INTO telegram_notes (update_id, note, received_at) VALUES (?, ?, ?)')
               .run(id, reply.note, now);

@@ -41,10 +41,11 @@ export function telegramClient(token, fetcher = fetch) {
   }
 
   return {
-    async poll(offset) {
+    async poll(offset, limit) {
       if (offset !== null && (!Number.isSafeInteger(offset) || offset < 0)) throw new Error('Invalid Telegram update offset');
       const body = { timeout: 15, allowed_updates: ['message'] };
       if (offset !== null) body.offset = offset;
+      if (limit !== undefined) body.limit = limit;
       const updates = await request('getUpdates', body, 20_000);
       if (!Array.isArray(updates) || updates.some(update => !Number.isSafeInteger(update?.update_id) || update.update_id < (offset ?? 0))) {
         throw new TelegramError('uncertain');

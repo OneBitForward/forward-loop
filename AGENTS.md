@@ -12,4 +12,4 @@ Use lower-cost agents for well-scoped work when delegation saves tokens without 
 
 Agents and reviewers can open Chrome to test local changes.
 
-Capture durable instructions and decisions from the Product Director when they are given. Update this file for working agreements and the relevant plan, specification or backlog for product decisions. When a correction exposes a recurring failure, record the rule that prevents it and add a regression check when the behavior can be tested. Replace superseded guidance and leave private details and conversation transcripts out of Git.
+Capture durable instructions and decisions from the Product Director when they are given. Update this file for working agreements and the relevant plan, specification or backlog for product decisions. When a correction exposes a recurring failure, record the rule that prevents it and add a regression check when the behavior can be tested. Replace superseded guidance and leave private details and conversation transcripts out of Git. Update [work context](docs/work-context.md) when a milestone or durable decision changes what the paired Telegram bot should know.

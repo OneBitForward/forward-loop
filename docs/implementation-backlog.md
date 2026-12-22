@@ -1,10 +1,10 @@
 # Forward Loop implementation backlog
 
-H01–H04 are implemented. H05 has a local evaluator. H06–H08 have a local outbox and a paired Telegram pilot cycle. Live Telegram verification is pending. See the [pilot and dashboard commands](../README.md).
+H01–H04 are implemented. H05 has a local evaluator. H06–H08 have a local outbox and a paired Telegram pilot cycle. Live Telegram delivery passed for a paired chat. Telegram project answers use local Qwen3 Coder 30B when available. See the [pilot and dashboard commands](../README.md).
 
 ## Immediate priority
 
-Build H06, then the status-only portion of H07 and the Telegram pilot in H08. Start with a synthetic digest and a read-only status reply. Run H05 in parallel, starting with Qwen3 4B on synthetic evidence. H04 and mobile dashboard access can follow. Keep proposal changes and approvals in the authenticated dashboard.
+Verify the continuous Telegram worker on the Mac Studio and evaluate local model answers against the recorded project context. Keep proposal changes and approvals in the authenticated dashboard. Continue with H09 private access and identity separation after the pilot checks.
 
 ## First local demonstration
 

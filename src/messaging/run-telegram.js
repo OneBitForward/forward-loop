@@ -4,6 +4,7 @@ import { EvidenceStore } from '../evidence-store.js';
 import { telegramClient } from './telegram-client.js';
 import { telegramCycle } from './telegram-cycle.js';
 import { TelegramJournal } from './telegram-journal.js';
+import { createTelegramAnswer } from './telegram-answers.js';
 import { watchTelegram } from './telegram-worker.js';
 
 async function main(args) {
@@ -21,7 +22,8 @@ async function main(args) {
   try {
     const journal = new TelegramJournal(journalDb, pairing);
     try {
-      const cycle = () => telegramCycle({ store, journal, client, pairing, quietHours });
+      const answerQuestion = createTelegramAnswer();
+      const cycle = () => telegramCycle({ store, journal, client, pairing, quietHours, answerQuestion });
       const report = result => console.log(JSON.stringify(result));
       if (!watch) report(await cycle());
       else {

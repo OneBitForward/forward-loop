@@ -1,17 +1,33 @@
 import { duringQuietHours, readyNotifications } from './notification-policy.js';
 import { TelegramError } from './telegram-client.js';
-import { telegramProjectReply } from './telegram-status.js';
+import { telegramProjectReply, telegramQuestion } from './telegram-status.js';
 
-export async function telegramCycle({ store, journal, client, pairing, quietHours, now = () => new Date() }) {
+export async function telegramCycle({ store, journal, client, pairing, quietHours, answerQuestion, now = () => new Date() }) {
   // Validate both the project and quiet-hours settings before contacting the provider.
   const projectId = pairing.projectId;
-  store.projectReviewStatus(projectId);
+  const status = store.projectReviewStatus(projectId);
   duringQuietHours(quietHours, now());
 
   const offset = journal.offset();
-  const updates = await client.poll(offset);
+  // Process one update per poll when using the model, so several questions cannot block a batch.
+  const updates = await client.poll(offset, answerQuestion ? 1 : undefined);
+  const replies = new Map();
+  if (answerQuestion) {
+    for (const update of updates) {
+      const question = telegramQuestion(pairing, update);
+      if (!question || replies.has(update.update_id) || journal.hasHandled(update.update_id)) continue;
+      const result = question.length <= 2000 && !question.includes('\0')
+        ? await answerQuestion({ question, status, history: journal.recentAnswers() })
+        : { text: 'Send a question of up to 2,000 characters.' };
+      replies.set(update.update_id, {
+        chatId: pairing.chatId, text: result.text,
+        ...(result.answer ? { question, answer: result.answer } : {}),
+      });
+    }
+  }
   const preparedAt = now();
-  journal.recordBatch(offset, updates, update => telegramProjectReply(store, pairing, update), preparedAt.getTime());
+  journal.recordBatch(offset, updates, update =>
+    replies.get(update.update_id) ?? telegramProjectReply(store, pairing, update), preparedAt.getTime());
 
   for (const notification of readyNotifications(store, projectId, quietHours, preparedAt)) {
     journal.enqueueNotification(notification.id, pairing.chatId, notification.message, preparedAt.getTime());
