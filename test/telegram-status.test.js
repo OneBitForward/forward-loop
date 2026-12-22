@@ -43,3 +43,15 @@ test('wrong chats, wrong senders and other commands never query project data', (
   assert.equal(telegramStatusReply(store, pairing, null), null);
   assert.throws(() => telegramStatusReply(store, { ...pairing, userId: '456' }, incoming), /Telegram pairing/);
 });
+
+test('only the paired chat can submit an explicit short project note', async () => {
+  const { telegramProjectReply } = await import('../src/messaging/telegram-status.js');
+  const store = { projectReviewStatus: () => ({ projectName: 'Reminders' }) };
+  const submit = text => ({ ...incoming, message: { ...incoming.message, text } });
+  assert.equal(telegramProjectReply(store, pairing, submit('Use the picker first')), null);
+  const reply = telegramProjectReply(store, pairing, submit('/note Use the picker first'));
+  assert.equal(reply.note, 'Use the picker first');
+  assert.match(reply.text, /Saved to Forward Loop/);
+  assert.equal(telegramProjectReply(store, pairing, submit('/note ' + 'x'.repeat(2001))).note, undefined);
+  assert.equal(telegramProjectReply(store, { ...pairing, userId: 789 }, submit('/note Wrong sender')), null);
+});
