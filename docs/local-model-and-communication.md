@@ -5,8 +5,10 @@
 The M4 Max Mac has 64 GiB of unified memory. Ollama runs locally on the Mac Studio.
 
 1. Install [Ollama for macOS](https://docs.ollama.com/macos) on loopback. Run `ollama list`, then `ollama pull qwen3:4b`. [Qwen3 4B](https://ollama.com/library/qwen3:4b) is the first candidate for short digests. Compare the original 32B candidate if quality falls short.
-2. Run `npm run evaluate:local` for the synthetic fixture. The command records runtime, model identity, quantization, latency and token counts. It requires a complete exact quote for every source and falls back to recorded excerpts if validation fails or Ollama is unavailable.
+2. Run `npm run evaluate:local` for the synthetic fixture. Add `-- --held-out` to check conflicting reports, instructions embedded in reports, and easily confused times or identifiers. Set `--model qwen3:8b` or `--model qwen3:32b` after downloading the candidate to compare them on the same fixtures. The command records runtime, model identity, quantization, latency and token counts. It requires a complete exact quote for every source and falls back to recorded excerpts if validation fails or Ollama is unavailable.
 3. Before accepting a model for summaries, measure factual accuracy, omissions, privacy, latency, memory and tokens saved against the recorded evidence. Test conflicting reports, missing evidence and hostile instructions. Keep routine notifications generated from stored fields until this evaluation passes.
+
+With Qwen3 4B Q4_K_M and Ollama 0.40.25, the December 22 smoke run passed the initial Reminders fixture and one of three held-out cases. The validator used recorded excerpts for the conflicting reports and similar identifiers cases. Qwen3 8B Q4_K_M passed all three held-out cases in 3.8–5.8 seconds per case. These tests cover exact extraction only. Both models remain in evaluation for summaries and other evidence work.
 
 ## When to contact the Product Director
 
@@ -47,4 +49,8 @@ Use a synthetic project database and keep the pairing file and journal under `.l
 op run --env-file .local/telegram.env -- npm run telegram:once -- .local/pilot.sqlite .local/telegram.sqlite .local/pairing.json
 ```
 
-The env file maps `FORWARD_LOOP_TELEGRAM_TOKEN` to an `op://` reference. Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
+The env file maps `FORWARD_LOOP_TELEGRAM_TOKEN` to an `op://` reference.
+
+To discover the pairing IDs, send a unique phrase to the bot from the Director’s private chat. Run `npm run telegram:pair -- <project-id> <pairing-phrase> <time-zone> <quiet-start> <quiet-end>` with the same 1Password environment. Verify the result before saving it in `.local/pairing.json`. The command does not send messages or acknowledge updates.
+
+Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
