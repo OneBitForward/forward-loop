@@ -43,6 +43,12 @@ test('missing, altered or truncated model output falls back to the recorded evid
     assert.equal(result.reason, 'invalid-extraction');
     assert.deepEqual(result.findings, findings);
   }
+  const handle = localModel(JSON.stringify({ findings }));
+  const nullEnvelope = await evaluateLocalModel(records, (url, options) => url.endsWith('/api/chat')
+    ? Response.json(null)
+    : handle(url, options));
+  assert.equal(nullEnvelope.reason, 'invalid-extraction');
+  assert.deepEqual(nullEnvelope.findings, findings);
   const offline = await evaluateLocalModel(records, async () => { throw new Error('offline'); });
   assert.equal(offline.reason, 'local-model-unavailable');
   assert.deepEqual(offline.findings, findings);
