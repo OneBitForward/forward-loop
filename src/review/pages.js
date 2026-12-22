@@ -63,6 +63,7 @@ export function layout(title, content, current = 'inbox') {
       </a>
       <nav class="main-nav" aria-label="Main">
         <a href="/"${current === 'inbox' ? ' aria-current="page"' : ''}>Inbox</a>
+        <a href="/local-models"${current === 'local-models' ? ' aria-current="page"' : ''}>Local models</a>
         <a href="/design-system"${current === 'design' ? ' aria-current="page"' : ''}>Design system</a>
       </nav>
       ${appearance()}
