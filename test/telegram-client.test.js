@@ -23,8 +23,9 @@ test('polling preserves the offset and sends are plain text with paid delivery d
 
 test('delivery errors distinguish retry delays, rejection, and uncertain completion', async () => {
   const outcomes = [
-    [async () => Response.json({ parameters: { retry_after: 7 } }, { status: 429 }), 'rate-limited', 7],
-    [async () => Response.json({}, { status: 403 }), 'rejected'],
+    [async () => Response.json({ ok: false, error_code: 429, parameters: { retry_after: 7 } }, { status: 429 }), 'rate-limited', 7],
+    [async () => Response.json({ ok: false, error_code: 403 }, { status: 403 }), 'rejected'],
+    [async () => Response.json({}, { status: 429 }), 'uncertain'],
     [async () => Response.json({}, { status: 503 }), 'uncertain'],
     [async () => Response.json({ ok: true, result: {} }), 'uncertain'],
     [async () => { throw Error(token); }, 'uncertain'],

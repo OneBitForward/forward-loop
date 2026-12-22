@@ -30,11 +30,12 @@ export function telegramClient(token, fetcher = fetch) {
       throw new TelegramError('uncertain');
     }
     const payload = await response.json().catch(() => null);
-    if (response.status === 429) {
-      const delay = payload?.parameters?.retry_after;
+    if (payload?.ok === false && payload.error_code === response.status
+      && response.status >= 400 && response.status < 500) {
+      if (response.status !== 429) throw new TelegramError('rejected');
+      const delay = payload.parameters?.retry_after;
       throw new TelegramError('rate-limited', Number.isSafeInteger(delay) && delay > 0 ? delay : undefined);
     }
-    if (response.status >= 400 && response.status < 500) throw new TelegramError('rejected');
     if (!response.ok || payload?.ok !== true) throw new TelegramError('uncertain');
     return payload.result;
   }
