@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { TelegramJournal } from '../src/messaging/telegram-journal.js';
+import { listTelegramNotes, TelegramJournal } from '../src/messaging/telegram-journal.js';
 
 const pairing = { botId: '123', chatId: 123, userId: 456, projectId: 'reminders' };
-const reply = () => ({ chatId: 123, text: 'Status' });
+const reply = () => ({ chatId: 123, text: 'Saved', note: 'Project note' });
 
 test('polling cursor and reply commit together, with restart and duplicate protection', context => {
   const temp = mkdtempSync(join(tmpdir(), 'telegram-journal-'));
@@ -20,6 +20,7 @@ test('polling cursor and reply commit together, with restart and duplicate prote
     assert.throws(() => journal.enqueueNotification(1, 789, 'Wrong chat', 10), /paired chat/);
     assert.equal(journal.offset(), null);
     assert.equal(journal.claim(10), null);
+    assert.deepEqual(listTelegramNotes(path).notes, []);
     assert.equal(journal.recordBatch(null, [{ update_id: 7 }], reply, 10), 8);
   } finally {
     journal.close();
@@ -30,6 +31,10 @@ test('polling cursor and reply commit together, with restart and duplicate prote
   assert.throws(() => new TelegramJournal(path, { ...pairing, userId: 789 }), /different bot or pairing/);
   assert.equal(journal.recordBatch(8, [], reply, 10), null);
   assert.equal(journal.recordBatch(null, [{ update_id: 7 }, { update_id: 3 }], reply, 10), 8);
+  assert.deepEqual(listTelegramNotes(path), { projectId: 'reminders', notes: [
+    { updateId: 3, note: 'Project note', receivedAt: 10 },
+    { updateId: 7, note: 'Project note', receivedAt: 10 },
+  ] });
   assert.equal(journal.claim(10).key, 'reply/7');
   assert.equal(journal.claim(10).key, 'reply/3');
   assert.equal(journal.claim(10), null);

@@ -56,3 +56,5 @@ To discover the pairing IDs, send a unique phrase to the bot from the Directorâ€
 Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
 
 To keep polling, run `node src/messaging/run-telegram.js --watch` with the same arguments and 1Password environment. Run one worker per bot. It retries temporary poll failures with backoff and stops on a confirmed polling rejection. It finishes the active cycle on shutdown and uses the same journal when restarted. On the Mac Studio, run it in a dedicated tmux session to keep it available between Codex sessions. A Mac restart requires starting the worker and unlocking 1Password again.
+
+Send `/note` followed by a short question or instruction from the paired private chat to save it to the projectâ€™s local Telegram inbox. The bot acknowledges receipt. Read saved messages with `npm run telegram:notes -- .local/telegram.sqlite`. A saved note does not execute work or change an approval.

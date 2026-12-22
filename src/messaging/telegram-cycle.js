@@ -1,6 +1,6 @@
 import { duringQuietHours, readyNotifications } from './notification-policy.js';
 import { TelegramError } from './telegram-client.js';
-import { telegramStatusReply } from './telegram-status.js';
+import { telegramProjectReply } from './telegram-status.js';
 
 export async function telegramCycle({ store, journal, client, pairing, quietHours, now = () => new Date() }) {
   // Validate both the project and quiet-hours settings before contacting the provider.
@@ -11,7 +11,7 @@ export async function telegramCycle({ store, journal, client, pairing, quietHour
   const offset = journal.offset();
   const updates = await client.poll(offset);
   const preparedAt = now();
-  journal.recordBatch(offset, updates, update => telegramStatusReply(store, pairing, update), preparedAt.getTime());
+  journal.recordBatch(offset, updates, update => telegramProjectReply(store, pairing, update), preparedAt.getTime());
 
   for (const notification of readyNotifications(store, projectId, quietHours, preparedAt)) {
     journal.enqueueNotification(notification.id, pairing.chatId, notification.message, preparedAt.getTime());

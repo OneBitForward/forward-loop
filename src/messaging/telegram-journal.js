@@ -24,6 +24,12 @@ export class TelegramJournal {
           id INTEGER PRIMARY KEY
         ) STRICT;
 
+        CREATE TABLE IF NOT EXISTS telegram_notes (
+          update_id INTEGER PRIMARY KEY REFERENCES telegram_updates(id),
+          note TEXT NOT NULL,
+          received_at INTEGER NOT NULL
+        ) STRICT;
+
         CREATE TABLE IF NOT EXISTS telegram_deliveries (
           key TEXT PRIMARY KEY NOT NULL,
           chat_id INTEGER NOT NULL,
@@ -84,7 +90,13 @@ export class TelegramJournal {
         const insert = this.#database.prepare('INSERT OR IGNORE INTO telegram_updates (id) VALUES (?)').run(id);
         if (!insert.changes) continue;
         const reply = replyFor(update);
-        if (reply) this.#enqueue(`reply/${id}`, reply.chatId, reply.text, now);
+        if (reply) {
+          this.#enqueue(`reply/${id}`, reply.chatId, reply.text, now);
+          if (reply.note) {
+            this.#database.prepare('INSERT INTO telegram_notes (update_id, note, received_at) VALUES (?, ?, ?)')
+              .run(id, reply.note, now);
+          }
+        }
       }
       this.#database.prepare('UPDATE telegram_cursor SET next_offset = ? WHERE id = 1').run(nextOffset);
       return nextOffset;
@@ -129,5 +141,19 @@ export class TelegramJournal {
       UPDATE telegram_deliveries SET state = 'pending', ready_at = ?
       WHERE key = ? AND state = 'uncertain'
     `).run(readyAt, key).changes === 1;
+  }
+}
+
+export function listTelegramNotes(path) {
+  const database = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
+  try {
+    const [, , , projectId] = JSON.parse(database.prepare('SELECT pairing FROM telegram_cursor WHERE id = 1').get().pairing);
+    const notes = database.prepare(`
+      SELECT update_id AS updateId, note, received_at AS receivedAt
+      FROM telegram_notes ORDER BY received_at, update_id
+    `).all();
+    return { projectId, notes: notes.map(note => ({ ...note })) };
+  } finally {
+    database.close();
   }
 }
