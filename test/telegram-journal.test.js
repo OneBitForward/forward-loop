@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { listTelegramNotes, TelegramJournal } from '../src/messaging/telegram-journal.js';
 
@@ -61,4 +62,14 @@ test('claimed deliveries cannot be retried accidentally after a restart', contex
   assert.equal(journal.markSent('notification/1', 51), true);
   assert.equal(journal.defer('notification/1', 200), false);
   assert.equal(journal.claim(200), null);
+});
+
+test('the read-only inbox works on a journal created before notes were added', context => {
+  const temp = mkdtempSync(join(tmpdir(), 'telegram-legacy-'));
+  context.after(() => rmSync(temp, { recursive: true, force: true }));
+  const path = join(temp, 'journal.sqlite');
+  new TelegramJournal(path, pairing).close();
+  const old = new DatabaseSync(path);
+  try { old.exec('DROP TABLE telegram_notes'); } finally { old.close(); }
+  assert.deepEqual(listTelegramNotes(path), { projectId: 'reminders', notes: [] });
 });

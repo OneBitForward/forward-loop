@@ -148,6 +148,9 @@ export function listTelegramNotes(path) {
   const database = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
   try {
     const [, , , projectId] = JSON.parse(database.prepare('SELECT pairing FROM telegram_cursor WHERE id = 1').get().pairing);
+    if (!database.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'telegram_notes'").get()) {
+      return { projectId, notes: [] };
+    }
     const notes = database.prepare(`
       SELECT update_id AS updateId, note, received_at AS receivedAt
       FROM telegram_notes ORDER BY received_at, update_id
