@@ -18,6 +18,18 @@ The M4 Max Mac has 64 GiB of unified memory. Ollama was absent at the December 2
 | Incident, exhausted budget or failed safeguard | Stop the affected operation safely. Escalate promptly with impact, action taken and help needed. Track through resolution. |
 | PR ready or outcome due | Link to the checks or measurement due. Record the review against the task or release. |
 
+## Queue a local preview
+
+With a synthetic project and pending proposal, queue a digest and a decision request. Substitute the current proposal ID and revision.
+
+```sh
+node src/cli.js .local/pilot.sqlite queue-digest reminders
+node src/cli.js .local/pilot.sqlite queue-decision-blocker reminders 1 1
+node src/cli.js .local/pilot.sqlite list-notifications reminders
+```
+
+The digest is a snapshot for the current UTC day. Decision requests are keyed by proposal and revision. The commands persist previews locally.
+
 ## Telegram pilot
 
 1. Use the [free Telegram Bot API](https://core.telegram.org/bots/faq#broadcasting-to-users) for one direct chat. The Product Director starts the chat. Store the bot token in 1Password and allowlist the Director’s user ID and private chat ID. Keep paid broadcasts disabled.

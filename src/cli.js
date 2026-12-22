@@ -18,6 +18,9 @@ const usage = `Usage: node src/cli.js <database> <command>
   refine <project-id> <proposal-id> <revision> <proposal.json> <reason>
   approve <project-id> <proposal-id> <revision> <reason>
   decline <project-id> <proposal-id> <revision> <reason>
+  queue-digest <project-id>
+  queue-decision-blocker <project-id> <proposal-id> <revision>
+  list-notifications <project-id>
   backup <destination>`;
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -60,6 +63,12 @@ const commands = new Map([
     arity: 4,
     run: (store, project, id, revision, reason) => store.decideProposal(project, id, revision, 'declined', reason),
   }],
+  ['queue-digest', { arity: 1, run: (store, id) => store.queueDigest(id) }],
+  ['queue-decision-blocker', {
+    arity: 3,
+    run: (store, project, proposal, revision) => store.queueDecisionBlocker(project, proposal, revision),
+  }],
+  ['list-notifications', { arity: 1, run: (store, id) => store.listNotifications(id) }],
   ['backup', {
     arity: 1,
     async run(store, destination) {
