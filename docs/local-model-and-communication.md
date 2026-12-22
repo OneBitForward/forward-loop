@@ -49,4 +49,8 @@ Use a synthetic project database and keep the pairing file and journal under `.l
 op run --env-file .local/telegram.env -- npm run telegram:once -- .local/pilot.sqlite .local/telegram.sqlite .local/pairing.json
 ```
 
-The env file maps `FORWARD_LOOP_TELEGRAM_TOKEN` to an `op://` reference. Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
+The env file maps `FORWARD_LOOP_TELEGRAM_TOKEN` to an `op://` reference.
+
+To discover the pairing IDs, send a unique phrase to the bot from the Director’s private chat. Run `npm run telegram:pair -- <project-id> <pairing-phrase> <time-zone> <quiet-start> <quiet-end>` with the same 1Password environment. Verify the result before saving it in `.local/pairing.json`. The command does not send messages or acknowledge updates.
+
+Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
