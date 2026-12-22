@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test",
     "evaluate:local": "node src/local-model/run-evaluation.js",
+    "telegram:once": "node src/messaging/run-telegram.js",
     "start": "node src/review/start.js"
   }
 }
