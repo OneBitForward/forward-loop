@@ -59,10 +59,10 @@ export async function evaluateLocalModel(records, fetcher = fetch) {
   const metrics = {
     ...identity,
     durationMs: Math.round(performance.now() - start),
-    inputTokens: result.prompt_eval_count,
-    outputTokens: result.eval_count,
+    inputTokens: result?.prompt_eval_count,
+    outputTokens: result?.eval_count,
   };
-  const output = result.message?.content;
+  const output = result?.message?.content;
   try {
     const { findings } = JSON.parse(output);
     if (result.done_reason === 'stop' && exactQuotes(findings, sources)) {
