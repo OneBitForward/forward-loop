@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,6 +29,12 @@ export function conversationalReply(stream) {
 }
 
 export async function runCodexConversation(prompt) {
+  const codexHome = process.env.CODEX_HOME ?? join(homedir(), '.codex');
+  for (const filename of ['AGENTS.md', 'AGENTS.override.md']) {
+    if (existsSync(join(codexHome, filename))) {
+      throw new Error('Codex conversation requires a sign-in without global project instructions');
+    }
+  }
   const workingDirectory = await mkdtemp(join(tmpdir(), 'forward-loop-codex-'));
   try {
     return await new Promise((resolve, reject) => {
@@ -38,7 +45,8 @@ export async function runCodexConversation(prompt) {
         '--ask-for-approval', 'never',
         'exec', '--cd', workingDirectory, '--skip-git-repo-check',
         '--ignore-user-config', '--ignore-rules', '--ephemeral', '--sandbox', 'read-only',
-        '--disable', 'shell_tool', '--disable', 'hooks', '--disable', 'apps',
+        '--disable', 'shell_tool', '--disable', 'unified_exec', '--disable', 'view_image',
+        '--enable', 'skip_host_skill_discovery', '--disable', 'hooks', '--disable', 'apps',
         '--disable', 'plugins', '--disable', 'goals', '--disable', 'image_generation', '--no-subagents',
         '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0', '--json', '-',
       ], { env, timeout: 120_000, maxBuffer: 512 * 1024 }, (error, stdout) => {
