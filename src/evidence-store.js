@@ -452,6 +452,13 @@ export class EvidenceStore {
     };
   }
 
+  projectReviewStatus(projectId) {
+    const project = this.#requireProject(projectId);
+    const proposals = this.listProposals(projectId);
+    const pending = proposals.filter(proposal => !proposal.outcome).length;
+    return { projectName: project.name, pending, decided: proposals.length - pending };
+  }
+
   #findNotification(projectId, kind, key) {
     return this.#database.prepare(`
       SELECT id, project_id AS projectId, kind, event_key AS eventKey, message, queued_at AS queuedAt
@@ -469,14 +476,13 @@ export class EvidenceStore {
 
   queueDigest(projectId) {
     return transaction(this.#database, () => {
-      const project = this.#requireProject(projectId);
       const queuedAt = new Date().toISOString();
       const day = queuedAt.slice(0, 10);
       const existing = this.#findNotification(projectId, 'digest', day);
       if (existing) return existing;
-      const pendingCount = this.listProposals(projectId).filter(proposal => !proposal.outcome).length;
+      const { projectName, pending: pendingCount } = this.projectReviewStatus(projectId);
       if (!pendingCount) return null;
-      const message = `${project.name} · ${day} UTC\nAwaiting review: ${pendingCount}. Open the Forward Loop inbox.`;
+      const message = `${projectName} · ${day} UTC\nAwaiting review: ${pendingCount}. Open the Forward Loop inbox.`;
       return this.#insertNotification(projectId, 'digest', day, message, queuedAt);
     });
   }
