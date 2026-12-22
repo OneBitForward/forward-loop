@@ -12,6 +12,8 @@ With Qwen3 4B Q4_K_M and Ollama 0.40.25, the December 22 smoke run passed the in
 
 Run `npm run evaluate:digests` for the short cited digest trial. It uses Qwen3 8B on four synthetic cases and checks source coverage, numeric facts and a fixture-specific rubric. The December 22 run passed two of four cases. The validator returned recorded excerpts for the clock-change case and the case with instructions inside a report. A passing case still needs factual review. Automatic Telegram messages use stored fields.
 
+Forward Loop's Local models page uses a 65,536-token window for Qwen3 Coder 30B. Other models keep the existing 8,192-token window. For Terminal use, the local profile `qwen3-coder:30b-64k` sets the same window with an Ollama Modelfile based on `qwen3-coder:30b`.
+
 ## When to contact the Product Director
 
 | Trigger | Response |

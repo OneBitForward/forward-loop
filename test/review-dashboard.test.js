@@ -251,6 +251,9 @@ test('local model questions are routed only from the same origin and answers are
   const unicode = '漢'.repeat(4000);
   assert.equal((await ask('qwen3:8b', unicode)).status, 200);
   assert.equal(calls[1].messages[0].content, unicode);
+  assert.equal(calls[0].options.num_ctx, 8192);
+  assert.equal((await ask('qwen3-coder:30b', 'Use the coder model')).status, 200);
+  assert.equal(calls[2].options.num_ctx, 65_536);
 });
 
 test('local model failures preserve the question and release the generation slot', async context => {
