@@ -2,13 +2,15 @@ import { DatabaseSync } from 'node:sqlite';
 
 export class TelegramJournal {
   #database;
+  #chatId;
 
   constructor(path, { botId, chatId, userId, projectId }) {
-    if (!/^\d+$/.test(botId) || !Number.isSafeInteger(chatId) || chatId <= 0
+    if (typeof botId !== 'string' || !/^\d+$/.test(botId) || !Number.isSafeInteger(chatId) || chatId <= 0
       || !Number.isSafeInteger(userId) || userId <= 0 || !projectId) {
       throw new Error('Telegram journal requires a bot and a complete pairing');
     }
     const pairing = JSON.stringify([botId, chatId, userId, projectId]);
+    this.#chatId = chatId;
     this.#database = new DatabaseSync(path, { timeout: 5000 });
     try {
       this.#database.exec(`
@@ -62,6 +64,7 @@ export class TelegramJournal {
   }
 
   #enqueue(key, chatId, text, readyAt) {
+    if (chatId !== this.#chatId) throw new Error('Telegram delivery must target the paired chat');
     return this.#database.prepare(`
       INSERT INTO telegram_deliveries (key, chat_id, message, state, ready_at)
       VALUES (?, ?, ?, 'pending', ?) ON CONFLICT (key) DO NOTHING

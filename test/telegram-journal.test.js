@@ -15,6 +15,9 @@ test('polling cursor and reply commit together, with restart and duplicate prote
   let journal = new TelegramJournal(path, pairing);
   try {
     assert.throws(() => journal.recordBatch(null, [{ update_id: 7 }, { update_id: -1 }], reply, 10), /Invalid/);
+    assert.throws(() => journal.recordBatch(null, [{ update_id: 7 }],
+      () => ({ ...reply(), chatId: 789 }), 10), /paired chat/);
+    assert.throws(() => journal.enqueueNotification(1, 789, 'Wrong chat', 10), /paired chat/);
     assert.equal(journal.offset(), null);
     assert.equal(journal.claim(10), null);
     assert.equal(journal.recordBatch(null, [{ update_id: 7 }], reply, 10), 8);
