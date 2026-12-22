@@ -41,16 +41,18 @@ test('paired questions get one reply and provide context for follow-ups without 
   const first = message(7, 456, 'What is next?');
   const batches = [[message(6, 789, 'Show me the project')], [first], [], [first], [message(8, 456, 'What does that mean?')]];
   const questions = [];
+  let pending = 0;
   const sent = [];
   const client = {
     poll: async (_offset, limit) => {
       assert.equal(limit, 1);
+      pending++;
       return batches.shift();
     },
     async sendText(chatId, text) { sent.push({ chatId, text }); return sent.length; },
   };
   const store = {
-    projectReviewStatus: () => status,
+    projectReviewStatus: () => ({ ...status, pending }),
     listProposals: () => [],
     listNotifications: () => [],
   };
@@ -63,6 +65,7 @@ test('paired questions get one reply and provide context for follow-ups without 
   }
   assert.deepEqual(questions.map(({ question }) => question), ['What is next?', 'What does that mean?']);
   assert.deepEqual(questions[1].history.map(turn => ({ ...turn })), [{ question: 'What is next?', answer: 'A pilot check' }]);
+  assert.deepEqual(questions.map(({ status }) => status.pending), [2, 5]);
   assert.equal(sent.length, 2);
   assert.ok(sent.every(item => item.chatId === 123));
 });

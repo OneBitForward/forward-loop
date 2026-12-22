@@ -5,7 +5,7 @@ import { telegramProjectReply, telegramQuestion } from './telegram-status.js';
 export async function telegramCycle({ store, journal, client, pairing, quietHours, answerQuestion, now = () => new Date() }) {
   // Validate both the project and quiet-hours settings before contacting the provider.
   const projectId = pairing.projectId;
-  const status = store.projectReviewStatus(projectId);
+  store.projectReviewStatus(projectId);
   duringQuietHours(quietHours, now());
 
   const offset = journal.offset();
@@ -17,7 +17,7 @@ export async function telegramCycle({ store, journal, client, pairing, quietHour
       const question = telegramQuestion(pairing, update);
       if (!question || replies.has(update.update_id) || journal.hasHandled(update.update_id)) continue;
       const result = question.length <= 2000 && !question.includes('\0')
-        ? await answerQuestion({ question, status, history: journal.recentAnswers() })
+        ? await answerQuestion({ question, status: store.projectReviewStatus(projectId), history: journal.recentAnswers() })
         : { text: 'Send a question of up to 2,000 characters.' };
       replies.set(update.update_id, {
         chatId: pairing.chatId, text: result.text,
