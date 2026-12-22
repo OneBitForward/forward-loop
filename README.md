@@ -70,7 +70,7 @@ Use the proposal ID and revision shown in the output. To request a refinement, p
 
 ## Export an approved task
 
-Run `node src/cli.js .local/pilot.sqlite export-task reminders 1 1 requirements.json` after approving the selected revision. Provide a JSON object with a `constraints` array and an `acceptanceTest` string. The task records the approved scope and evidence references. Use `show-task` with the same project, proposal ID and revision to read it again.
+Run `node src/cli.js .local/pilot.sqlite export-task reminders 1 1` after approving the selected revision. Add `requirements` with a `constraints` array and an `acceptanceTest` string when drafting or refining the proposal, so both are shown before approval. The task records the approved scope and evidence references. Use `show-task` with the same project, proposal ID and revision to read it again.
 
 Record the synthetic replay and Product Director verdict with `record-simulated-outcome` using an outcome JSON file with `observed`, `verdict` and `reason` strings. The verdict is `keep`, `revise` or `reject`. `show-simulated-outcome` returns the replay with its task and original evidence references.
 

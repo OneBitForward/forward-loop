@@ -25,7 +25,7 @@ const usage = `Usage: node src/cli.js <database> <command>
   list-notifications <project-id>
   preview-ready-notifications <project-id> <time-zone> <quiet-start> <quiet-end>
   preview-telegram-reply <pairing.json> <update.json>
-  export-task <project-id> <proposal-id> <revision> <requirements.json>
+  export-task <project-id> <proposal-id> <revision>
   show-task <project-id> <proposal-id> <revision>
   record-simulated-outcome <project-id> <proposal-id> <revision> <outcome.json>
   show-simulated-outcome <project-id> <proposal-id> <revision>
@@ -85,10 +85,7 @@ const commands = new Map([
     arity: 2,
     run: (store, pairing, update) => telegramStatusReply(store, readJson(pairing), readJson(update)),
   }],
-  ['export-task', {
-    arity: 4,
-    run: (store, project, proposal, revision, file) => store.exportTask(project, proposal, revision, readJson(file)),
-  }],
+  ['export-task', { arity: 3, run: (store, project, proposal, revision) => store.exportTask(project, proposal, revision) }],
   ['show-task', { arity: 3, run: (store, project, proposal, revision) => store.showTask(project, proposal, revision) }],
   ['record-simulated-outcome', {
     arity: 4,

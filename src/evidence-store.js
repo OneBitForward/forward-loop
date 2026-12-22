@@ -376,6 +376,13 @@ export class EvidenceStore {
       throw new ReviewError('A draft needs a reproduced failure or reports from two distinct reporters');
     }
 
+    const requirements = input?.requirements === undefined ? {} : {
+      requirements: {
+        constraints: textList(input.requirements?.constraints, 'Constraints'),
+        acceptanceTest: requiredText(input.requirements?.acceptanceTest, 'Acceptance test'),
+      },
+    };
+
     return {
       status: 'draft',
       projectId,
@@ -385,6 +392,7 @@ export class EvidenceStore {
       cost: requiredText(input?.cost, 'Estimated cost'),
       unknowns: textList(input?.unknowns, 'Unknowns'),
       alternatives: textList(input?.alternatives, 'Alternatives'),
+      ...requirements,
       independentReports,
       reproduced,
       evidence: evidence.map(({ source, sourceId, excerpt }) => ({ source, sourceId, excerpt })),
@@ -485,26 +493,22 @@ export class EvidenceStore {
     return task;
   }
 
-  exportTask(projectId, proposalId, revision, input) {
+  exportTask(projectId, proposalId, revision) {
     revision = positiveInteger(revision, 'Revision');
-    const constraints = textList(input?.constraints, 'Constraints');
-    const acceptanceTest = requiredText(input?.acceptanceTest, 'Acceptance test');
     return transaction(this.#database, () => {
       const proposal = this.showProposal(projectId, proposalId);
       const approved = proposal.revisions.find(entry => entry.revision === revision);
       if (approved?.decision?.outcome !== 'approved') {
         throw new ReviewError('Only an approved revision can be exported', 409);
       }
-      const existing = this.#readTask(proposal.id, revision);
-      if (existing) {
-        if (existing.acceptanceTest !== acceptanceTest || JSON.stringify(existing.constraints) !== JSON.stringify(constraints)) {
-          throw new ReviewError('This revision already has a task with different requirements', 409);
-        }
-        return existing;
+      const { title, scope, cost, evidence, requirements } = approved.draft;
+      if (!requirements) {
+        throw new ReviewError('This revision was approved without task requirements. Approve a proposal with constraints and an acceptance test before exporting.', 409);
       }
-      const { title, scope, cost, evidence } = approved.draft;
+      const existing = this.#readTask(proposal.id, revision);
+      if (existing) return existing;
       const task = {
-        projectId, proposalId: proposal.id, revision, title, scope, cost, constraints, acceptanceTest,
+        projectId, proposalId: proposal.id, revision, title, scope, cost, ...requirements,
         decision: approved.decision,
         evidence: evidence.map(({ source, sourceId }) => ({ source, sourceId })),
         exportedAt: new Date().toISOString(),

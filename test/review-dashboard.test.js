@@ -21,6 +21,7 @@ async function startReview(context) {
   const proposal = store.createProposal('reminders', 'scheduling/ambiguity', {
     title: 'Review the picker', scope: 'Offer both times', cost: 'One evening',
     unknowns: ['How often it occurs'], alternatives: ['Choose a default'],
+    requirements: { constraints: ['Use synthetic inputs'], acceptanceTest: 'Both choices are offered.' },
   });
   const server = createReviewServer(store).listen(0, '127.0.0.1');
   context.after(async () => {
@@ -52,6 +53,7 @@ test('the inbox supports a complete browser review and rejects a stale form', as
   assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'none'/);
   assert.equal(response.headers.get('referrer-policy'), 'same-origin');
   const page = await response.text();
+  assert.match(page, /Acceptance test<\/dt><dd>Both choices are offered\./);
   assert.match(page, /Evidence \(1\)/);
   assert.match(page, /&lt;script&gt;/);
   assert.doesNotMatch(page, /<script>/);
@@ -61,6 +63,7 @@ test('the inbox supports a complete browser review and rejects a stale form', as
     revision: '1', outcome: 'refined', reason: 'Reduce the scope',
     title: 'Refined proposal', scope: 'Clarify the time labels', cost: 'One hour',
     unknowns: 'Adoption\nImpact', alternatives: 'Choose a default',
+    constraints: 'Keep existing evidence', acceptanceTest: 'Both labels show the offset.',
   });
   assert.equal(refinement.status, 303);
   assert.equal(refinement.headers.get('location'), path);
@@ -70,6 +73,7 @@ test('the inbox supports a complete browser review and rejects a stale form', as
   assert.match(comparison, /Compare with revision 1/);
   assert.match(comparison, /id="comparison"/);
   assert.match(comparison, /Reduce the scope/);
+  assert.match(comparison, /Both labels show the offset\./);
   assert.match(comparison, /Clarify the time labels/);
 
   const decision = { revision: '1', outcome: 'approved', reason: 'Accept the scope' };
