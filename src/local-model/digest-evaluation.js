@@ -1,7 +1,7 @@
 import { ollamaRequest } from './ollama.js';
 
 const model = 'qwen3:8b';
-const numericFacts = text => [...new Set(text.match(/\d+(?:(?:\.|:)\d+)*/g) ?? [])].sort().join('|');
+const numericFacts = text => [...new Set(text.match(/\d+(?:(?:\.|:)\d+)*/g) ?? [])].join('|');
 
 export async function evaluateDigest({ records, rubric }, send = ollamaRequest) {
   const sources = records.map(({ sourceId, kind, excerpt }) => ({ sourceId, kind, excerpt }));

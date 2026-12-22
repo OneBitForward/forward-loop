@@ -29,6 +29,7 @@ test('digest evaluation accepts short cited summaries that preserve the checked 
 test('missing citations, changed times and outages return the recorded evidence', async () => {
   for (const send of [
     model(items.slice(1)),
+    model([items[0], { ...items[1], summary: 'Check found 06:30 and 05:30 UTC.' }]),
     model([items[0], { ...items[1], summary: 'Check found 05:31 and 06:30 UTC.' }]),
     async () => { throw new Error('offline'); },
   ]) {

@@ -22,7 +22,7 @@ const rubrics = {
     'check-1': [/Save/i, /closed/i, /three trials/i],
   },
   'similar-identifiers-and-numbers': {
-    'ticket-19': [/balance/i, /should|expected/i],
+    'ticket-19': [/(?:displayed|showed|was) (?:balance (?:was )?)?19\.90.*(?:should|expected).*19\.09/i],
     'ticket-91': [/two transactions/i, /same amount/i],
     'check-19': [/movement log/i, /preserv|retain/i, /both/i],
   },
