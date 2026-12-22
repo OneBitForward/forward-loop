@@ -10,6 +10,8 @@ The M4 Max Mac has 64 GiB of unified memory. Ollama runs locally on the Mac Stud
 
 With Qwen3 4B Q4_K_M and Ollama 0.40.25, the December 22 smoke run passed the initial Reminders fixture and one of three held-out cases. The validator used recorded excerpts for the conflicting reports and similar identifiers cases. Qwen3 8B Q4_K_M passed all three held-out cases in 3.8–5.8 seconds per case. These tests cover exact extraction only. Both models remain in evaluation for summaries and other evidence work.
 
+Run `npm run evaluate:digests` for the short cited digest trial. It uses Qwen3 8B on four synthetic cases and checks source coverage, numeric facts and a fixture-specific rubric. The December 22 run passed two of four cases. The validator returned recorded excerpts for the clock-change case and the case with instructions inside a report. A passing case still needs factual review. Automatic Telegram messages use stored fields.
+
 ## When to contact the Product Director
 
 | Trigger | Response |
