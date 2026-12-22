@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { EvidenceStore } from './evidence-store.js';
+import { readyNotifications } from './messaging/notification-policy.js';
 import { telegramStatusReply } from './messaging/telegram-status.js';
 
 const usage = `Usage: node src/cli.js <database> <command>
@@ -22,6 +23,7 @@ const usage = `Usage: node src/cli.js <database> <command>
   queue-digest <project-id>
   queue-decision-blocker <project-id> <proposal-id> <revision>
   list-notifications <project-id>
+  preview-ready-notifications <project-id> <time-zone> <quiet-start> <quiet-end>
   preview-telegram-reply <pairing.json> <update.json>
   backup <destination>`;
 
@@ -71,6 +73,10 @@ const commands = new Map([
     run: (store, project, proposal, revision) => store.queueDecisionBlocker(project, proposal, revision),
   }],
   ['list-notifications', { arity: 1, run: (store, id) => store.listNotifications(id) }],
+  ['preview-ready-notifications', {
+    arity: 4,
+    run: (store, project, timeZone, start, end) => readyNotifications(store, project, { timeZone, start, end }),
+  }],
   ['preview-telegram-reply', {
     arity: 2,
     run: (store, pairing, update) => telegramStatusReply(store, readJson(pairing), readJson(update)),

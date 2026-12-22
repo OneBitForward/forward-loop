@@ -35,4 +35,6 @@ The digest is a snapshot for the current UTC day. Decision requests are keyed by
 2. Run long polling from the Mac. Render a synthetic digest from stored fields and handle a read-only status request. Keep approvals and proposal edits in the authenticated dashboard. Recheck that a queued decision request is current before delivering it.
 3. Persist outbound events and deduplicate inbound updates by provider ID. Commit the handling result before advancing the poll offset. Honor retry delays and mark uncertain sends for review before retrying them. Test restart, duplicate updates and unauthorized senders. [Bot API reference](https://core.telegram.org/bots/api#getupdates).
 
+Use `node src/cli.js .local/pilot.sqlite preview-ready-notifications reminders Europe/Bucharest 22:00 08:00` to preview notification eligibility. The command suppresses routine messages during quiet hours and filters out old digests and obsolete decision requests. The time zone and times shown here are example inputs.
+
 Preview a Telegram `/status` reply without a connection using `node src/cli.js .local/pilot.sqlite preview-telegram-reply pairing.json update.json`. The pairing file contains `projectId`, `chatId`, and `userId`. Use a synthetic Bot API update for the preview. The reply contains counts for the paired project. Other users, chats and commands produce no reply.
