@@ -244,7 +244,7 @@ test('the notification outbox upgrades existing data and deduplicates across CLI
   const { id } = run(database, 'create-proposal', 'reminders', 'scheduling/ambiguous-local-time', review);
   const { DatabaseSync } = await import('node:sqlite');
   const previous = new DatabaseSync(database);
-  previous.exec('DROP TABLE notification_outbox; PRAGMA user_version = 3;');
+  previous.exec('DROP TABLE simulated_task_outcomes; DROP TABLE approved_tasks; DROP TABLE notification_outbox; PRAGMA user_version = 3;');
   previous.close();
 
   assert.equal(run(database, 'queue-digest', 'other'), null);
@@ -263,4 +263,42 @@ test('the notification outbox upgrades existing data and deduplicates across CLI
   run(database, 'approve', 'reminders', id, 1, 'Proceed');
   expectFailure(database, /current revision awaiting review/, 'queue-decision-blocker', 'reminders', id, 1);
   assert.deepEqual(run(database, 'list-notifications', 'reminders'), [digest, blocker]);
+});
+
+test('exports one immutable task for an approved revision and keeps it scoped to its project', async context => {
+  const { directory, database } = workspace(context);
+  const review = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  const requirements = join(directory, 'requirements.json');
+  writeFileSync(requirements, JSON.stringify({
+    constraints: ['Use synthetic inputs'], acceptanceTest: 'Both valid UTC instants are offered.',
+  }));
+  run(database, 'add-project', 'reminders', 'Reminders');
+  run(database, 'add-project', 'other', 'Other');
+  run(database, 'intake', 'reminders', fixture);
+  const { id } = run(database, 'create-proposal', 'reminders', 'scheduling/ambiguous-local-time', review);
+  const args = ['export-task', 'reminders', String(id), '1', requirements];
+  expectFailure(database, /Only an approved revision/, ...args);
+  run(database, 'approve', 'reminders', id, 1, 'Proceed');
+  const results = await Promise.all([execFileAsync(process.execPath, [cli, database, ...args]),
+    execFileAsync(process.execPath, [cli, database, ...args])]);
+  const [task, retry] = results.map(result => JSON.parse(result.stdout));
+  assert.deepEqual(retry, task);
+  assert.equal(task.decision.outcome, 'approved');
+  assert.match(task.scope, /both occurrences/);
+  assert.equal(task.evidence.length, 3);
+  assert.ok(task.evidence.every(item => !Object.hasOwn(item, 'excerpt')));
+  assert.deepEqual(run(database, 'show-task', 'reminders', id, 1), task);
+  expectFailure(database, /Unknown proposal/, 'show-task', 'other', id, 1);
+  writeFileSync(requirements, JSON.stringify({ constraints: [], acceptanceTest: 'Different test' }));
+  expectFailure(database, /different requirements/, ...args);
+  assert.deepEqual(run(database, 'show-task', 'reminders', id, 1), task);
+  const outcomeFile = join(directory, 'outcome.json');
+  writeFileSync(outcomeFile, JSON.stringify({ observed: 'Replay found both times.', verdict: 'keep', reason: 'Matches the approved check.' }));
+  const outcome = run(database, 'record-simulated-outcome', 'reminders', id, 1, outcomeFile);
+  assert.deepEqual(outcome.task, task);
+  assert.equal(outcome.outcome.kind, 'simulated');
+  assert.equal(outcome.outcome.verdict, 'keep');
+  assert.deepEqual(run(database, 'record-simulated-outcome', 'reminders', id, 1, outcomeFile), outcome);
+  assert.deepEqual(run(database, 'show-simulated-outcome', 'reminders', id, 1), outcome);
+  expectFailure(database, /Unknown proposal/, 'show-simulated-outcome', 'other', id, 1);
 });
