@@ -38,3 +38,13 @@ The digest is a snapshot for the current UTC day. Decision requests are keyed by
 Use `node src/cli.js .local/pilot.sqlite preview-ready-notifications reminders Europe/Bucharest 22:00 08:00` to preview notification eligibility. The command suppresses routine messages during quiet hours and filters out old digests and obsolete decision requests. The time zone and times shown here are example inputs.
 
 Preview a Telegram `/status` reply without a connection using `node src/cli.js .local/pilot.sqlite preview-telegram-reply pairing.json update.json`. The pairing file contains `projectId`, `chatId`, and `userId`. Use a synthetic Bot API update for the preview. The reply contains counts for the paired project. Other users, chats and commands produce no reply.
+
+## Run one Telegram pilot cycle
+
+Use a synthetic project database and keep the pairing file and journal under `.local/`. The pairing file includes `projectId`, `chatId`, `userId`, and `quietHours` with `timeZone`, `start` and `end`. Set `FORWARD_LOOP_TELEGRAM_TOKEN` through 1Password. Start the chat from the paired Telegram account before running the cycle.
+
+```sh
+op run --env-file .local/telegram.env -- npm run telegram:once -- .local/pilot.sqlite .local/telegram.sqlite .local/pairing.json
+```
+
+The env file maps `FORWARD_LOOP_TELEGRAM_TOKEN` to an `op://` reference. Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
