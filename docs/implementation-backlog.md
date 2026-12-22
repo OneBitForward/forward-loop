@@ -2,6 +2,10 @@
 
 H01–H03 are implemented. H04–H19 are planned. See the [pilot and dashboard commands](../README.md).
 
+## Immediate priority
+
+Build H06, then the status-only portion of H07 and the Telegram pilot in H08. Start with a synthetic digest and a read-only status reply. H04, H05 and mobile dashboard access can follow. Keep proposal changes and approvals in the authenticated dashboard.
+
 ## First local demonstration
 
 | ID | Deliverable | Depends on | Acceptance check |
@@ -12,15 +16,15 @@ H01–H03 are implemented. H04–H19 are planned. See the [pilot and dashboard c
 | H04 | Approved task export and simulated outcome | H03 | Export one task per approved revision with scope, constraints and acceptance test. Link a labeled replay and Director verdict back to the original evidence. |
 | H05 | Local inference setup, CLI adapter and evaluation | H01 and representative fixtures | Install and identify one local model, generate a cited digest, measure quality, latency, memory and tokens saved, and demonstrate fallback when inference is unavailable. |
 | H06 | Director notification rules and durable outbox | H01, H03 | Produce one project digest and one actionable blocker. A model failure or restart preserves the blocker. Verify quiet hours, urgent exceptions and duplicate suppression. |
-| H07 | Two-way project conversations with simulated delivery | H04, H06 | Route a status request and refinement to the correct project, link the authenticated decision, and resume the approved revision once. Silence, ambiguous messages and stale replies leave work pending. |
+| H07 | Two-way project conversations with simulated delivery | H06 for status, H04 for task resumption | Route a read-only status request to the correct project. Later, link the authenticated decision and resume the approved revision once. Silence and ambiguous messages leave work pending. |
 
-See [local models and WhatsApp](local-model-and-communication.md) for setup and failure handling.
+See [local models and messaging](local-model-and-communication.md) for setup and failure handling.
 
 ## Live communication and the software factory
 
 | ID | Deliverable | Depends on | Acceptance check |
 | --- | --- | --- | --- |
-| H08 | WhatsApp business sender, per-project routing and webhook | H06–H07, H09 for mobile review, approved sender and recipient | Deliver an opted-in test message, receive a reply and receipt, reject unrecognized senders, and survive duplicate callbacks or a Mac restart. Verify chat layout on the Director’s phone. |
+| H08 | Telegram bot for the Product Director | H06, status-only H07, bot token in 1Password and a paired chat | Send one synthetic digest and answer a status request in the paired chat at zero provider cost. Reject other senders and groups, and verify restart and duplicate update handling. |
 | H09 | Private access, identities and secrets | Project registry, 1Password, trusted devices | The Director can reach the authenticated dashboard from the phone and reconnect to work on the Mac. Separate worker and Director identities. Verify revocation and keep credentials out of evidence and logs. |
 | H10 | Scoped coding-agent worker | H04, H09, approved task and test repository | Codex takes one task in an isolated worktree, obeys path, permission, time and spend limits, and checkpoints progress. Cancellation stops further side effects. One coding agent runs at a time. |
 | H11 | Build, browser verification and review evidence | H10, product manifest with named checks | Run affected unit, integration and browser checks, capture scrubbed evidence, surface architecture and security findings, and return a PR with a preview and rollback procedure. |

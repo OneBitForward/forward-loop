@@ -16,11 +16,11 @@ The human Product Director decides what to fund, approve, merge and release. Cod
 
 ## First pilot
 
-The pilot uses synthetic data. Two reports and a failed check show that 01:30 occurs twice when clocks move back in New York. A local model summarizes the evidence. A simulated WhatsApp message asks whether to change the scheduler or let people choose which 01:30 they mean.
+The pilot uses synthetic data. Two reports and a failed check show that 01:30 occurs twice when clocks move back in New York. A local model summarizes the evidence. A simulated chat message asks whether to change the scheduler or let people choose which 01:30 they mean.
 
 The Director narrows the fix to the time picker and approves the new revision. Declining would end the proposal without creating a task. The harness exports one task with a precise test. On November 1, 2026, the two choices must resolve to 05:30 and 06:30 UTC. A simulated result links back to the decision and the three sources.
 
-[Implementation backlog and acceptance checks](docs/implementation-backlog.md) · [Local models and WhatsApp](docs/local-model-and-communication.md)
+[Implementation backlog and acceptance checks](docs/implementation-backlog.md) · [Local models and messaging](docs/local-model-and-communication.md)
 
 ## Run the evidence store
 
