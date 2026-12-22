@@ -420,7 +420,8 @@ export class EvidenceStore {
         throw new Error(`Proposal ${previous.id} is awaiting a decision for this group`);
       }
       const previousDraft = previous && JSON.parse(previous.draft);
-      if (previousDraft &&
+      const completesLegacyApproval = previous?.outcome === 'approved' && !previousDraft.requirements && draft.requirements;
+      if (previousDraft && !completesLegacyApproval &&
           previousDraft.reproduced === draft.reproduced &&
           previousDraft.independentReports === draft.independentReports &&
           JSON.stringify(previousDraft.evidence) === JSON.stringify(draft.evidence)) {

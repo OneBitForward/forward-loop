@@ -305,4 +305,9 @@ test('exports one immutable task for an approved revision and keeps it scoped to
   const old = run(database, 'create-proposal', 'other', 'scheduling/ambiguous-local-time', legacy);
   run(database, 'approve', 'other', old.id, 1, 'Existing approval');
   expectFailure(database, /approved without task requirements/, 'export-task', 'other', old.id, 1);
+  const replacement = run(database, 'create-proposal', 'other', 'scheduling/ambiguous-local-time', review);
+  assert.notEqual(replacement.id, old.id);
+  run(database, 'approve', 'other', replacement.id, 1, 'Approved after reviewing requirements');
+  assert.equal(run(database, 'export-task', 'other', replacement.id, 1).acceptanceTest, task.acceptanceTest);
+  expectFailure(database, /already records a decision/, 'create-proposal', 'other', 'scheduling/ambiguous-local-time', review);
 });
