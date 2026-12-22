@@ -48,7 +48,8 @@ export async function runCodexConversation(prompt) {
         '--disable', 'shell_tool', '--disable', 'unified_exec', '--disable', 'view_image',
         '--enable', 'skip_host_skill_discovery', '--disable', 'hooks', '--disable', 'apps',
         '--disable', 'plugins', '--disable', 'goals', '--disable', 'image_generation', '--no-subagents',
-        '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0', '--json', '-',
+        '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0',
+        '-c', 'suppress_unstable_features_warning=true', '--json', '-',
       ], { env, timeout: 120_000, maxBuffer: 512 * 1024 }, (error, stdout) => {
         if (error) reject(new Error('Codex could not complete its response'));
         else {
