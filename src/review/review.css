@@ -87,7 +87,8 @@
 }
 
 @media (max-width: 43rem) {
-  .main-nav { flex-wrap: wrap; gap: 0; }
+  .main-nav { flex-wrap: wrap; gap: 0; max-width: 100%; }
+  .appearance { align-self: end; }
   .main-nav a { padding-inline: var(--space-2); }
   .masthead-inner { display: grid; grid-template-columns: 1fr auto; }
   .masthead-inner > .brand { grid-column: 1 / -1; margin-inline: auto; }
@@ -216,3 +217,8 @@ form label:not(:first-child), .sample-fields label:not(:first-child), .refine fo
 }
 
 .skip:focus { transform: none; }
+
+.local-chat { max-width: 46rem; margin-inline: auto; }
+.local-chat > .meta { margin-block-end: var(--space-5); }
+.chat-answer { margin-block-end: var(--space-4); }
+.chat-answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -4,8 +4,9 @@ import { request } from 'node:http';
 import test from 'node:test';
 import { EvidenceStore } from '../src/evidence-store.js';
 import { createReviewServer } from '../src/review/server.js';
+import { createLocalChat } from '../src/local-model/chat.js';
 
-async function startReview(context) {
+async function startReview(context, options) {
   const store = new EvidenceStore(':memory:');
   store.addProject('reminders', 'Reminders');
   store.addProject('other', 'Other Project');
@@ -23,7 +24,7 @@ async function startReview(context) {
     unknowns: ['How often it occurs'], alternatives: ['Choose a default'],
     requirements: { constraints: ['Use synthetic inputs'], acceptanceTest: 'Both choices are offered.' },
   });
-  const server = createReviewServer(store).listen(0, '127.0.0.1');
+  const server = createReviewServer(store, options).listen(0, '127.0.0.1');
   context.after(async () => {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     store.close();
@@ -209,3 +210,71 @@ function checkContrast(values, mode) {
   check('accent-text', 'accent-hover');
   for (const name of ['pending', 'positive', 'negative']) check(`${name}-text`, `${name}-surface`);
 }
+
+test('local model questions are routed only from the same origin and answers are escaped', async context => {
+  const calls = [];
+  const chat = createLocalChat(async (path, request) => {
+    if (path === '/api/tags') return { models: [
+      { name: 'qwen3:8b', size: 100, digest: 'local' },
+      { name: 'example:cloud', size: 100, digest: 'remote' },
+      { name: 'remote:latest', size: 100, digest: 'remote', remote_host: 'https://example.test' },
+    ] };
+    calls.push(request.body);
+    return { done: true, done_reason: 'length', message: { content: '<script>example</script>\nDone' } };
+  });
+  const { origin } = await startReview(context, { chat });
+  const url = origin + '/local-models';
+  const page = await (await fetch(url)).text();
+  assert.match(page, /<a href="\/local-models" aria-current="page">/);
+  assert.match(page, /qwen3:8b/);
+  assert.doesNotMatch(page, /example:cloud|remote:latest/);
+
+  const ask = (model, question, sender = origin) => fetch(url, {
+    method: 'POST', headers: { Origin: sender }, body: new URLSearchParams({ model, question }),
+  });
+  assert.equal((await ask('qwen3:8b', 'Hello', 'https://example.test')).status, 403);
+  assert.equal((await ask('example:cloud', 'Hello')).status, 400);
+  assert.equal((await ask('qwen3:8b', 'a'.repeat(4001))).status, 400);
+  assert.equal(calls.length, 0);
+  const response = await ask('qwen3:8b', '  What is 2 + 2?  ');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const answer = await response.text();
+  assert.match(answer, /Answer from qwen3:8b/);
+  assert.match(answer, /&lt;script&gt;example&lt;\/script&gt;/);
+  assert.doesNotMatch(answer, /<script>/);
+  assert.match(answer, /response limit/);
+  assert.deepEqual(calls[0].messages, [{ role: 'user', content: 'What is 2 + 2?' }]);
+  assert.equal(calls[0].model, 'qwen3:8b');
+  const unicode = '漢'.repeat(4000);
+  assert.equal((await ask('qwen3:8b', unicode)).status, 200);
+  assert.equal(calls[1].messages[0].content, unicode);
+});
+
+test('local model failures preserve the question and release the generation slot', async context => {
+  let available = true;
+  let attempt = 0;
+  const chat = createLocalChat(async path => {
+    if (path === '/api/tags') {
+      if (!available) throw Error('runtime offline');
+      return { models: [{ name: 'qwen3:4b', size: 100, digest: 'local' }] };
+    }
+    if (++attempt === 1) {
+      available = false;
+      throw new Error('inference failed');
+    }
+    return { done: true, message: { content: '4' } };
+  });
+  const { origin } = await startReview(context, { chat });
+  const ask = () => fetch(origin + '/local-models', {
+    method: 'POST', headers: { Origin: origin },
+    body: new URLSearchParams({ model: 'qwen3:4b', question: 'What is 2 + 2?' }),
+  });
+  const failed = await ask();
+  assert.equal(failed.status, 503);
+  assert.match(await failed.text(), /What is 2 \+ 2\?/);
+  available = true;
+  const recovered = await ask();
+  assert.equal(recovered.status, 200);
+  assert.match(await recovered.text(), /chat-answer-text">4/);
+});

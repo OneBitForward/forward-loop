@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { ReviewError } from '../evidence-store.js';
 import { errorPage, inbox, proposalPage, proposalPath } from './pages.js';
 import { designSystem } from './design-system.js';
+import { LocalChatError, createLocalChat, questionLimit } from '../local-model/chat.js';
+import { localChatPage } from './local-chat.js';
 
 const route = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)\/proposals\/([1-9][0-9]*)(\/decision)?$/;
 const readStyle = name => readFileSync(new URL(name, import.meta.url), 'utf8');
@@ -21,21 +23,25 @@ function reply(response, code, body, type = 'text/html; charset=utf-8') {
   response.end(body);
 }
 
-async function parseDecision(request) {
+async function readForm(request, byteLimit = 32_768) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/x-www-form-urlencoded') {
-    throw new ReviewError('Submit a decision using the review form.', 415);
+    throw new ReviewError('Submit this request using the form.', 415);
   }
   const chunks = [];
   let length = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 32_768) {
+    if (length > byteLimit) {
       request.resume();
-      throw new ReviewError('The decision exceeds the form size limit.', 413);
+      throw new ReviewError('The request exceeds the form size limit.', 413);
     }
     chunks.push(chunk);
   }
-  const fields = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+}
+
+async function parseDecision(request) {
+  const fields = await readForm(request);
   const lines = name => (fields.get(name) ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const acceptanceTest = fields.get('acceptanceTest')?.trim() ?? '';
   const constraints = lines('constraints');
@@ -55,7 +61,31 @@ async function parseDecision(request) {
   };
 }
 
-export function createReviewServer(store) {
+async function showLocalChat(chat, request, response, origin) {
+  const page = {};
+  try {
+    if (request.method === 'POST') {
+      if (request.headers.origin !== origin) throw new LocalChatError('Open the form from the local dashboard.', 403);
+      // Percent-encoded non-ASCII text can use nine bytes per UTF-16 code unit.
+      const fields = await readForm(request, 65_536);
+      page.model = fields.get('model');
+      const question = fields.get('question');
+      page.question = question?.slice(0, questionLimit);
+      page.answer = await chat.ask(page.model, question);
+    }
+    page.models = await chat.listModels();
+    if (!page.models.length) page.error = 'No local models installed. Download a model in Ollama, then reload.';
+    return reply(response, 200, localChatPage(page));
+  } catch (error) {
+    if (!(error instanceof LocalChatError || error instanceof ReviewError)) throw error;
+    if (request.method === 'POST' && error.status !== 403) {
+      try { page.models = await chat.listModels(); } catch { /* The runtime may have stopped. */ }
+    }
+    return reply(response, error.status, localChatPage({ ...page, error: error.message }));
+  }
+}
+
+export function createReviewServer(store, { chat = createLocalChat() } = {}) {
   return createServer(async (request, response) => {
     const host = `127.0.0.1:${request.socket.localPort}`;
     const origin = `http://${host}`;
@@ -67,6 +97,9 @@ export function createReviewServer(store) {
       }
       if (request.method === 'GET' && request.url === '/') {
         return reply(response, 200, inbox(store.listProposals()));
+      }
+      if (request.url === '/local-models' && ['GET', 'POST'].includes(request.method)) {
+        return await showLocalChat(chat, request, response, origin);
       }
       if (request.method === 'GET' && request.url === '/design-system') {
         return reply(response, 200, guide.page);

@@ -78,4 +78,6 @@ Record the synthetic replay and Product Director verdict with `record-simulated-
 
 After creating a proposal, run `npm start -- .local/pilot.sqlite` and open [the local inbox](http://127.0.0.1:4317/). The dashboard uses the same proposal history as the CLI. Select a proposal to inspect its evidence, compare revisions or record a decision. Use synthetic data with this loopback-only pilot.
 
+Open [Local models](http://127.0.0.1:4317/local-models) to choose an installed Ollama model and send a question. Start Ollama on loopback with `OLLAMA_NO_CLOUD=1`. Forward Loop sends each question independently and keeps no chat history. [Ollama local mode](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+
 Open the [design system](http://127.0.0.1:4317/design-system) to try [product palettes](http://127.0.0.1:4317/design-system#palettes) on the brand and controls. The preview leaves the inbox unchanged. The dashboard follows the system theme. The header controls preview light or dark on the current page. [Shared stylesheet](https://github.com/OneBitForward/platform/blob/ef0ab846bf324129c846f5a733b43dc862b98880/packages/design-system/base.css) and [control renderers](https://github.com/OneBitForward/platform/blob/ef0ab846bf324129c846f5a733b43dc862b98880/packages/design-system/controls.mjs)
