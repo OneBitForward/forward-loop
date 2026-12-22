@@ -79,6 +79,8 @@ export function createLocalChat(send = ollamaRequest) {
         if (!(await listModels()).includes(model)) {
           throw new LocalChatError('Choose an installed local model.', 400);
         }
+        // Some Qwen3 4B builds need the prompt switch as well as think: false.
+        const prompt = model === 'qwen3:4b' ? question + '\n/no_think' : question;
         let result;
         try {
           result = await send('/api/chat', {
@@ -86,7 +88,7 @@ export function createLocalChat(send = ollamaRequest) {
             body: {
               model, stream: false, think: false, keep_alive: 0,
               options: { num_ctx: 8192, num_predict: 1024 },
-              messages: [{ role: 'user', content: question }],
+              messages: [{ role: 'user', content: prompt }],
             },
           });
         } catch {
