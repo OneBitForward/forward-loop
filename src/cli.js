@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { EvidenceStore } from './evidence-store.js';
+import { readyNotifications } from './messaging/notification-policy.js';
 
 const usage = `Usage: node src/cli.js <database> <command>
   add-project <project-id> <name>
@@ -21,6 +22,7 @@ const usage = `Usage: node src/cli.js <database> <command>
   queue-digest <project-id>
   queue-decision-blocker <project-id> <proposal-id> <revision>
   list-notifications <project-id>
+  preview-ready-notifications <project-id> <time-zone> <quiet-start> <quiet-end>
   backup <destination>`;
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -69,6 +71,10 @@ const commands = new Map([
     run: (store, project, proposal, revision) => store.queueDecisionBlocker(project, proposal, revision),
   }],
   ['list-notifications', { arity: 1, run: (store, id) => store.listNotifications(id) }],
+  ['preview-ready-notifications', {
+    arity: 4,
+    run: (store, project, timeZone, start, end) => readyNotifications(store, project, { timeZone, start, end }),
+  }],
   ['backup', {
     arity: 1,
     async run(store, destination) {
