@@ -4,8 +4,11 @@ import { EvidenceStore } from '../evidence-store.js';
 import { telegramClient } from './telegram-client.js';
 import { telegramCycle } from './telegram-cycle.js';
 import { TelegramJournal } from './telegram-journal.js';
+import { watchTelegram } from './telegram-worker.js';
 
 async function main(args) {
+  const watch = args[0] === '--watch';
+  if (watch) args = args.slice(1);
   const [pilotDb, journalDb, configPath] = args;
   if (args.length !== 3 || resolve(pilotDb) === resolve(journalDb)) {
     throw new Error('Usage: npm run telegram:once -- <pilot-db> <journal-db> <pairing.json>');
@@ -18,7 +21,23 @@ async function main(args) {
   try {
     const journal = new TelegramJournal(journalDb, pairing);
     try {
-      console.log(JSON.stringify(await telegramCycle({ store, journal, client, pairing, quietHours })));
+      const cycle = () => telegramCycle({ store, journal, client, pairing, quietHours });
+      const report = result => console.log(JSON.stringify(result));
+      if (!watch) report(await cycle());
+      else {
+        const shutdown = new AbortController();
+        const stop = () => shutdown.abort();
+        process.on('SIGINT', stop);
+        process.on('SIGTERM', stop);
+        try {
+          report({ worker: 'started' });
+          await watchTelegram(cycle, { signal: shutdown.signal, report });
+          report({ worker: 'stopped' });
+        } finally {
+          process.removeListener('SIGINT', stop);
+          process.removeListener('SIGTERM', stop);
+        }
+      }
     } finally {
       journal.close();
     }
