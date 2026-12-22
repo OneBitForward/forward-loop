@@ -23,7 +23,7 @@ function reply(response, code, body, type = 'text/html; charset=utf-8') {
   response.end(body);
 }
 
-async function readForm(request) {
+async function readForm(request, byteLimit = 32_768) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/x-www-form-urlencoded') {
     throw new ReviewError('Submit this request using the form.', 415);
   }
@@ -31,7 +31,7 @@ async function readForm(request) {
   let length = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 32_768) {
+    if (length > byteLimit) {
       request.resume();
       throw new ReviewError('The request exceeds the form size limit.', 413);
     }
@@ -66,7 +66,8 @@ async function showLocalChat(chat, request, response, origin) {
   try {
     if (request.method === 'POST') {
       if (request.headers.origin !== origin) throw new LocalChatError('Open the form from the local dashboard.', 403);
-      const fields = await readForm(request);
+      // Percent-encoded non-ASCII text can use nine bytes per UTF-16 code unit.
+      const fields = await readForm(request, 65_536);
       page.model = fields.get('model');
       const question = fields.get('question');
       page.question = question?.slice(0, questionLimit);

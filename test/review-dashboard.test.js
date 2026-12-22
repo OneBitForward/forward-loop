@@ -246,6 +246,9 @@ test('local model questions are routed only from the same origin and answers are
   assert.match(answer, /response limit/);
   assert.deepEqual(calls[0].messages, [{ role: 'user', content: 'What is 2 + 2?' }]);
   assert.equal(calls[0].model, 'qwen3:8b');
+  const unicode = '漢'.repeat(4000);
+  assert.equal((await ask('qwen3:8b', unicode)).status, 200);
+  assert.equal(calls[1].messages[0].content, unicode);
 });
 
 test('local model failures preserve the question and release the generation slot', async context => {
