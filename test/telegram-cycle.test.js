@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { telegramCycle } from '../src/messaging/telegram-cycle.js';
-import { TelegramJournal } from '../src/messaging/telegram-journal.js';
+import { listTelegramNotes, TelegramJournal } from '../src/messaging/telegram-journal.js';
 import { TelegramError } from '../src/messaging/telegram-client.js';
 
 const pairing = { botId: '123', chatId: 123, userId: 456, projectId: 'reminders' };
@@ -62,4 +65,36 @@ test('an uncertain send is not repeated and a resolved request is suppressed', a
   journal.enqueueNotification(2, 123, 'Resolved', now().getTime());
   assert.equal((await telegramCycle(config)).delivery, 'expired');
   assert.deepEqual(sent, [[123, 'Decision needed']]);
+});
+
+test('the pilot resumes after a restart without duplicating a saved Telegram note or acknowledgement', async context => {
+  const temp = mkdtempSync(join(tmpdir(), 'telegram-cycle-'));
+  context.after(() => rmSync(temp, { recursive: true, force: true }));
+  const path = join(temp, 'journal.sqlite');
+  const message = { update_id: 7, message: {
+    chat: { id: 123, type: 'private' }, from: { id: 456, is_bot: false }, text: '/note Check the time picker',
+  } };
+  const sent = [];
+  const client = {
+    poll: async offset => offset === null ? [message] : [],
+    async sendText(chatId, text) {
+      sent.push({ chatId, text });
+      return 10;
+    },
+  };
+  const store = {
+    projectReviewStatus: () => ({ projectName: 'Reminders', pending: 1, decided: 0 }),
+    listProposals: () => [{ id: 1, revision: 1, outcome: null }],
+    listNotifications: () => [],
+  };
+  async function runCycles(count) {
+    const journal = new TelegramJournal(path, pairing);
+    try {
+      for (let index = 0; index < count; index++) await telegramCycle({ journal, store, client, pairing, quietHours });
+    } finally { journal.close(); }
+  }
+  await runCycles(1);
+  await runCycles(2);
+  assert.deepEqual(sent, [{ chatId: 123, text: 'Saved to Forward Loop for Reminders.' }]);
+  assert.deepEqual(listTelegramNotes(path).notes.map(item => item.note), ['Check the time picker']);
 });
