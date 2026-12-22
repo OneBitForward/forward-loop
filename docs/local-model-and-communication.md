@@ -54,3 +54,5 @@ The env file maps `FORWARD_LOOP_TELEGRAM_TOKEN` to an `op://` reference.
 To discover the pairing IDs, send a unique phrase to the bot from the Director’s private chat. Run `npm run telegram:pair -- <project-id> <pairing-phrase> <time-zone> <quiet-start> <quiet-end>` with the same 1Password environment. Verify the result before saving it in `.local/pairing.json`. The command does not send messages or acknowledge updates.
 
 Queue a preview digest with `queue-digest` before the cycle. Each cycle polls once, persists any status replies, and attempts one eligible send. Confirmed rate limits defer the send. An uncertain attempt stays in the journal for review.
+
+Use `npm run telegram:watch` with the same arguments and 1Password environment to keep polling. Run one worker per bot. It retries temporary poll failures with backoff and stops on a confirmed polling rejection. It finishes the active cycle on shutdown and uses the same journal when restarted. On the Mac Studio, run it in a dedicated tmux session to keep it available between Codex sessions. A Mac restart requires starting the worker and unlocking 1Password again.

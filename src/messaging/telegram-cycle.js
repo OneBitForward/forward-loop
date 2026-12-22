@@ -43,6 +43,9 @@ export async function telegramCycle({ store, journal, client, pairing, quietHour
       journal.defer(delivery.key, now().getTime() + (error.retryAfterSeconds ?? 60) * 1000);
     }
     if (error.kind === 'rejected') journal.markRejected(delivery.key);
-    return { received: updates.length, delivery: error.kind };
+    return {
+      received: updates.length, delivery: error.kind,
+      ...(error.kind === 'rate-limited' ? { retryAfterSeconds: error.retryAfterSeconds } : {}),
+    };
   }
 }
