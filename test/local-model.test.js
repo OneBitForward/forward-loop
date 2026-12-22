@@ -37,6 +37,7 @@ test('missing, altered or truncated model output falls back to the recorded evid
     [JSON.stringify({ findings: findings.slice(0, 1) }), 'stop'],
     [JSON.stringify({ findings }), 'length'],
     ['not JSON', 'stop'],
+    ['null', 'stop'],
   ]) {
     const result = await evaluateLocalModel(records, localModel(output, reason));
     assert.equal(result.reason, 'invalid-extraction');
