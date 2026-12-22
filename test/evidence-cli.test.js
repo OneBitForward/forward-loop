@@ -260,4 +260,7 @@ test('the notification outbox upgrades existing data and deduplicates across CLI
   assert.deepEqual(run(database, 'list-notifications', 'other'), []);
   expectFailure(database, /current revision awaiting review/, 'queue-decision-blocker', 'reminders', id, 2);
   expectFailure(database, /Unknown proposal/, 'queue-decision-blocker', 'other', id, 1);
+  run(database, 'approve', 'reminders', id, 1, 'Proceed');
+  expectFailure(database, /current revision awaiting review/, 'queue-decision-blocker', 'reminders', id, 1);
+  assert.deepEqual(run(database, 'list-notifications', 'reminders'), [digest, blocker]);
 });

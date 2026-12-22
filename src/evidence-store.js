@@ -486,13 +486,13 @@ export class EvidenceStore {
     revision = positiveInteger(revision, 'Revision');
     return transaction(this.#database, () => {
       const proposal = this.showProposal(projectId, proposalId);
-      const key = `${proposalId}/${revision}`;
-      const existing = this.#findNotification(projectId, 'blocker', key);
-      if (existing) return existing;
       const current = proposal.revisions.at(-1);
       if (current.revision !== revision || current.decision) {
         throw new ReviewError('Only a current revision awaiting review can be queued', 409);
       }
+      const key = `${proposalId}/${revision}`;
+      const existing = this.#findNotification(projectId, 'blocker', key);
+      if (existing) return existing;
       const message = `${proposal.projectName} · Decision needed\n${current.draft.title}\nOpen proposal ${proposalId}, revision ${revision}, in Forward Loop.`;
       return this.#insertNotification(projectId, 'blocker', key, message, new Date().toISOString());
     });

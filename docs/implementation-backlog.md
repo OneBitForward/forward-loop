@@ -4,7 +4,7 @@ H01–H03 are implemented. H06 has a local queue. Its scheduling rules and the r
 
 ## Immediate priority
 
-Build H06, then the status-only portion of H07 and the Telegram pilot in H08. Start with a synthetic digest and a read-only status reply. H04, H05 and mobile dashboard access can follow. Keep proposal changes and approvals in the authenticated dashboard.
+Build H06, then the status-only portion of H07 and the Telegram pilot in H08. Start with a synthetic digest and a read-only status reply. Run H05 in parallel, starting with Qwen3 4B on synthetic evidence. H04 and mobile dashboard access can follow. Keep proposal changes and approvals in the authenticated dashboard.
 
 ## First local demonstration
 
