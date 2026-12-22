@@ -5,7 +5,7 @@ import { DatabaseSync, backup } from 'node:sqlite';
 const projectIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const utcTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 const groupPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const schemaVersion = 3;
+const schemaVersion = 4;
 
 export class ReviewError extends Error {
   constructor(message, status = 400) {
@@ -67,7 +67,7 @@ function migrate(database) {
 
     `);
 
-    database.exec(`
+    if (version < 3) database.exec(`
       CREATE TABLE proposals (
         id INTEGER PRIMARY KEY,
         project_id TEXT NOT NULL REFERENCES projects(id),
@@ -94,8 +94,21 @@ function migrate(database) {
         FOREIGN KEY (proposal_id, revision) REFERENCES proposal_revisions(proposal_id, revision)
       ) STRICT;
 
-      PRAGMA user_version = ${schemaVersion};
     `);
+
+    if (version < 4) database.exec(`
+      CREATE TABLE notification_outbox (
+        id INTEGER PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id),
+        kind TEXT NOT NULL CHECK (kind IN ('digest', 'blocker')),
+        event_key TEXT NOT NULL,
+        message TEXT NOT NULL,
+        queued_at TEXT NOT NULL,
+        UNIQUE (project_id, kind, event_key)
+      ) STRICT;
+    `);
+
+    database.exec(`PRAGMA user_version = ${schemaVersion}`);
   });
 }
 
@@ -396,7 +409,7 @@ export class EvidenceStore {
     });
   }
 
-  listProposals() {
+  listProposals(projectId = null) {
     return this.#database.prepare(`
       SELECT p.id, p.project_id AS projectId, projects.name AS projectName,
         json_extract(r.draft, '$.title') AS title, json_extract(r.draft, '$.scope') AS scope,
@@ -407,8 +420,9 @@ export class EvidenceStore {
         SELECT max(revision) FROM proposal_revisions WHERE proposal_id = p.id
       )
       LEFT JOIN proposal_decisions d ON d.proposal_id = p.id AND d.revision = r.revision
+      WHERE (? IS NULL OR p.project_id = ?)
       ORDER BY r.created_at DESC, p.id DESC
-    `).all();
+    `).all(projectId, projectId);
   }
 
   showProposal(projectId, id) {
@@ -436,6 +450,60 @@ export class EvidenceStore {
         decision: outcome ? { outcome, actor, reason, decidedAt } : null,
       })),
     };
+  }
+
+  #findNotification(projectId, kind, key) {
+    return this.#database.prepare(`
+      SELECT id, project_id AS projectId, kind, event_key AS eventKey, message, queued_at AS queuedAt
+      FROM notification_outbox WHERE project_id = ? AND kind = ? AND event_key = ?
+    `).get(projectId, kind, key);
+  }
+
+  #insertNotification(projectId, kind, key, message, queuedAt) {
+    this.#database.prepare(`
+      INSERT INTO notification_outbox (project_id, kind, event_key, message, queued_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run(projectId, kind, key, message, queuedAt);
+    return this.#findNotification(projectId, kind, key);
+  }
+
+  queueDigest(projectId) {
+    return transaction(this.#database, () => {
+      const project = this.#requireProject(projectId);
+      const queuedAt = new Date().toISOString();
+      const day = queuedAt.slice(0, 10);
+      const existing = this.#findNotification(projectId, 'digest', day);
+      if (existing) return existing;
+      const pendingCount = this.listProposals(projectId).filter(proposal => !proposal.outcome).length;
+      if (!pendingCount) return null;
+      const message = `${project.name} · ${day} UTC\nAwaiting review: ${pendingCount}. Open the Forward Loop inbox.`;
+      return this.#insertNotification(projectId, 'digest', day, message, queuedAt);
+    });
+  }
+
+  queueDecisionBlocker(projectId, proposalId, revision) {
+    proposalId = positiveInteger(proposalId, 'Proposal ID');
+    revision = positiveInteger(revision, 'Revision');
+    return transaction(this.#database, () => {
+      const proposal = this.showProposal(projectId, proposalId);
+      const current = proposal.revisions.at(-1);
+      if (current.revision !== revision || current.decision) {
+        throw new ReviewError('Only a current revision awaiting review can be queued', 409);
+      }
+      const key = `${proposalId}/${revision}`;
+      const existing = this.#findNotification(projectId, 'blocker', key);
+      if (existing) return existing;
+      const message = `${proposal.projectName} · Decision needed\n${current.draft.title}\nOpen proposal ${proposalId}, revision ${revision}, in Forward Loop.`;
+      return this.#insertNotification(projectId, 'blocker', key, message, new Date().toISOString());
+    });
+  }
+
+  listNotifications(projectId) {
+    this.#requireProject(projectId);
+    return this.#database.prepare(`
+      SELECT id, project_id AS projectId, kind, event_key AS eventKey, message, queued_at AS queuedAt
+      FROM notification_outbox WHERE project_id = ? ORDER BY id
+    `).all(projectId);
   }
 
   decideProposal(projectId, id, revision, outcome, reason, input) {

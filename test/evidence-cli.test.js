@@ -234,3 +234,33 @@ test('confirming reproduction can reopen a proposal without changing its source 
   assert.equal(reopened.revisions[0].draft.reproduced, true);
   assert.deepEqual(reopened.revisions[0].draft.evidence, original.revisions[0].draft.evidence);
 });
+
+test('the notification outbox upgrades existing data and deduplicates across CLI processes', async context => {
+  const { database } = workspace(context);
+  const review = fileURLToPath(new URL('../fixtures/reminders-proposal.json', import.meta.url));
+  run(database, 'add-project', 'reminders', 'Reminders');
+  run(database, 'add-project', 'other', 'Other');
+  run(database, 'intake', 'reminders', fixture);
+  const { id } = run(database, 'create-proposal', 'reminders', 'scheduling/ambiguous-local-time', review);
+  const { DatabaseSync } = await import('node:sqlite');
+  const previous = new DatabaseSync(database);
+  previous.exec('DROP TABLE notification_outbox; PRAGMA user_version = 3;');
+  previous.close();
+
+  assert.equal(run(database, 'queue-digest', 'other'), null);
+  const digest = run(database, 'queue-digest', 'reminders');
+  assert.match(digest.message, /Awaiting review: 1/);
+  assert.deepEqual(run(database, 'queue-digest', 'reminders'), digest);
+  const blockerArgs = [cli, database, 'queue-decision-blocker', 'reminders', String(id), '1'];
+  const results = await Promise.all([execFileAsync(process.execPath, blockerArgs), execFileAsync(process.execPath, blockerArgs)]);
+  const [blocker, duplicate] = results.map(result => JSON.parse(result.stdout));
+  assert.deepEqual(duplicate, blocker);
+  assert.match(blocker.message, /Decision needed/);
+  assert.deepEqual(run(database, 'list-notifications', 'reminders'), [digest, blocker]);
+  assert.deepEqual(run(database, 'list-notifications', 'other'), []);
+  expectFailure(database, /current revision awaiting review/, 'queue-decision-blocker', 'reminders', id, 2);
+  expectFailure(database, /Unknown proposal/, 'queue-decision-blocker', 'other', id, 1);
+  run(database, 'approve', 'reminders', id, 1, 'Proceed');
+  expectFailure(database, /current revision awaiting review/, 'queue-decision-blocker', 'reminders', id, 1);
+  assert.deepEqual(run(database, 'list-notifications', 'reminders'), [digest, blocker]);
+});
