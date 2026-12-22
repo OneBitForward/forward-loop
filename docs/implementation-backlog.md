@@ -1,6 +1,6 @@
 # Forward Loop implementation backlog
 
-H01–H03 are implemented. H06 has a local queue. Its scheduling rules and the remaining work below are planned. See the [pilot and dashboard commands](../README.md).
+H01–H04 are implemented. H05 has a local evaluator. H06–H08 have a local outbox and a paired Telegram pilot cycle. Live Telegram verification is pending. See the [pilot and dashboard commands](../README.md).
 
 ## Immediate priority
 

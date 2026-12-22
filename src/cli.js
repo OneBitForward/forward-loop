@@ -25,6 +25,10 @@ const usage = `Usage: node src/cli.js <database> <command>
   list-notifications <project-id>
   preview-ready-notifications <project-id> <time-zone> <quiet-start> <quiet-end>
   preview-telegram-reply <pairing.json> <update.json>
+  export-task <project-id> <proposal-id> <revision>
+  show-task <project-id> <proposal-id> <revision>
+  record-simulated-outcome <project-id> <proposal-id> <revision> <outcome.json>
+  show-simulated-outcome <project-id> <proposal-id> <revision>
   backup <destination>`;
 
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -80,6 +84,17 @@ const commands = new Map([
   ['preview-telegram-reply', {
     arity: 2,
     run: (store, pairing, update) => telegramStatusReply(store, readJson(pairing), readJson(update)),
+  }],
+  ['export-task', { arity: 3, run: (store, project, proposal, revision) => store.exportTask(project, proposal, revision) }],
+  ['show-task', { arity: 3, run: (store, project, proposal, revision) => store.showTask(project, proposal, revision) }],
+  ['record-simulated-outcome', {
+    arity: 4,
+    run: (store, project, proposal, revision, file) =>
+      store.recordSimulatedOutcome(project, proposal, revision, readJson(file)),
+  }],
+  ['show-simulated-outcome', {
+    arity: 3,
+    run: (store, project, proposal, revision) => store.showSimulatedOutcome(project, proposal, revision),
   }],
   ['backup', {
     arity: 1,

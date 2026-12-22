@@ -119,6 +119,8 @@ function revisionCard({ revision, createdAt, draft, decision }, currentTitle, cu
     <dl>
       <dt>Scope</dt><dd>${escape(draft.scope)}</dd>
       <dt>Estimated cost</dt><dd>${escape(draft.cost)}</dd>
+      ${draft.requirements ? `<dt>Constraints</dt><dd>${list(draft.requirements.constraints, 'None recorded.')}</dd>
+      <dt>Acceptance test</dt><dd>${escape(draft.requirements.acceptanceTest)}</dd>` : ''}
       <dt>Unknowns</dt><dd>${list(draft.unknowns, 'None recorded.')}</dd>
       <dt>Alternatives</dt><dd>${list(draft.alternatives, 'None recorded.')}</dd>
     </dl>
@@ -162,6 +164,8 @@ function decisionForms(path, { revision, draft }) {
         ${field('cost', 'Estimated cost', draft.cost)}
         ${field('unknowns', 'Unknowns, one per line', draft.unknowns.join('\n'), true)}
         ${field('alternatives', 'Alternatives, one per line', draft.alternatives.join('\n'), true)}
+        ${field('constraints', 'Constraints, one per line', draft.requirements?.constraints.join('\n') ?? '', true)}
+        ${field('acceptanceTest', 'Acceptance test', draft.requirements?.acceptanceTest ?? '', true)}
         ${textArea({ id: 'refinement-reason', name: 'reason', label: 'Reason for refinement', rows: 2, required: true })}
         <div class="actions">${button('Save new revision', { submit: true })}</div>
       </form>

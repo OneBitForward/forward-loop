@@ -37,6 +37,9 @@ async function parseDecision(request) {
   }
   const fields = new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
   const lines = name => (fields.get(name) ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const acceptanceTest = fields.get('acceptanceTest')?.trim() ?? '';
+  const constraints = lines('constraints');
+  const requirements = acceptanceTest || constraints.length ? { requirements: { acceptanceTest, constraints } } : {};
   return {
     revision: fields.get('revision'),
     outcome: fields.get('outcome'),
@@ -47,6 +50,7 @@ async function parseDecision(request) {
       cost: fields.get('cost'),
       unknowns: lines('unknowns'),
       alternatives: lines('alternatives'),
+      ...requirements,
     },
   };
 }

@@ -68,6 +68,12 @@ node src/cli.js .local/pilot.sqlite approve reminders 1 1 "Scope and evidence ag
 
 Use the proposal ID and revision shown in the output. To request a refinement, pass an updated proposal file and a reason to `refine`. Inspect the new revision before deciding. Each revision keeps its original evidence and at most one decision. CLI decisions use the `local-director` identity for the synthetic pilot.
 
+## Export an approved task
+
+Run `node src/cli.js .local/pilot.sqlite export-task reminders 1 1` after approving the selected revision. Add `requirements` with a `constraints` array and an `acceptanceTest` string when drafting or refining the proposal, so both are shown before approval. The task records the approved scope and evidence references. Use `show-task` with the same project, proposal ID and revision to read it again.
+
+Record the synthetic replay and Product Director verdict with `record-simulated-outcome` using an outcome JSON file with `observed`, `verdict` and `reason` strings. The verdict is `keep`, `revise` or `reject`. `show-simulated-outcome` returns the replay with its task and original evidence references.
+
 ## Open the review dashboard
 
 After creating a proposal, run `npm start -- .local/pilot.sqlite` and open [the local inbox](http://127.0.0.1:4317/). The dashboard uses the same proposal history as the CLI. Select a proposal to inspect its evidence, compare revisions or record a decision. Use synthetic data with this loopback-only pilot.

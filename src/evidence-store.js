@@ -5,7 +5,7 @@ import { DatabaseSync, backup } from 'node:sqlite';
 const projectIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const utcTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/;
 const groupPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const schemaVersion = 4;
+const schemaVersion = 5;
 
 export class ReviewError extends Error {
   constructor(message, status = 400) {
@@ -105,6 +105,24 @@ function migrate(database) {
         message TEXT NOT NULL,
         queued_at TEXT NOT NULL,
         UNIQUE (project_id, kind, event_key)
+      ) STRICT;
+    `);
+
+    if (version < 5) database.exec(`
+      CREATE TABLE approved_tasks (
+        proposal_id INTEGER NOT NULL,
+        revision INTEGER NOT NULL,
+        task TEXT NOT NULL CHECK (json_valid(task)),
+        PRIMARY KEY (proposal_id, revision),
+        FOREIGN KEY (proposal_id, revision) REFERENCES proposal_decisions(proposal_id, revision)
+      ) STRICT;
+
+      CREATE TABLE simulated_task_outcomes (
+        proposal_id INTEGER NOT NULL,
+        revision INTEGER NOT NULL,
+        result TEXT NOT NULL CHECK (json_valid(result)),
+        PRIMARY KEY (proposal_id, revision),
+        FOREIGN KEY (proposal_id, revision) REFERENCES approved_tasks(proposal_id, revision)
       ) STRICT;
     `);
 
@@ -358,6 +376,13 @@ export class EvidenceStore {
       throw new ReviewError('A draft needs a reproduced failure or reports from two distinct reporters');
     }
 
+    const requirements = input?.requirements === undefined ? {} : {
+      requirements: {
+        constraints: textList(input.requirements?.constraints, 'Constraints'),
+        acceptanceTest: requiredText(input.requirements?.acceptanceTest, 'Acceptance test'),
+      },
+    };
+
     return {
       status: 'draft',
       projectId,
@@ -367,6 +392,7 @@ export class EvidenceStore {
       cost: requiredText(input?.cost, 'Estimated cost'),
       unknowns: textList(input?.unknowns, 'Unknowns'),
       alternatives: textList(input?.alternatives, 'Alternatives'),
+      ...requirements,
       independentReports,
       reproduced,
       evidence: evidence.map(({ source, sourceId, excerpt }) => ({ source, sourceId, excerpt })),
@@ -394,7 +420,8 @@ export class EvidenceStore {
         throw new Error(`Proposal ${previous.id} is awaiting a decision for this group`);
       }
       const previousDraft = previous && JSON.parse(previous.draft);
-      if (previousDraft &&
+      const completesLegacyApproval = previous?.outcome === 'approved' && !previousDraft.requirements && draft.requirements;
+      if (previousDraft && !completesLegacyApproval &&
           previousDraft.reproduced === draft.reproduced &&
           previousDraft.independentReports === draft.independentReports &&
           JSON.stringify(previousDraft.evidence) === JSON.stringify(draft.evidence)) {
@@ -450,6 +477,84 @@ export class EvidenceStore {
         decision: outcome ? { outcome, actor, reason, decidedAt } : null,
       })),
     };
+  }
+
+  #readTask(proposalId, revision) {
+    const row = this.#database.prepare(`
+      SELECT task FROM approved_tasks WHERE proposal_id = ? AND revision = ?
+    `).get(proposalId, revision);
+    return row && JSON.parse(row.task);
+  }
+
+  showTask(projectId, proposalId, revision) {
+    const proposal = this.showProposal(projectId, proposalId);
+    revision = positiveInteger(revision, 'Revision');
+    const task = this.#readTask(proposal.id, revision);
+    if (!task) throw new ReviewError('No task exported for this revision', 404);
+    return task;
+  }
+
+  exportTask(projectId, proposalId, revision) {
+    revision = positiveInteger(revision, 'Revision');
+    return transaction(this.#database, () => {
+      const proposal = this.showProposal(projectId, proposalId);
+      const approved = proposal.revisions.find(entry => entry.revision === revision);
+      if (approved?.decision?.outcome !== 'approved') {
+        throw new ReviewError('Only an approved revision can be exported', 409);
+      }
+      const { title, scope, cost, evidence, requirements } = approved.draft;
+      if (!requirements) {
+        throw new ReviewError('This revision was approved without task requirements. Approve a proposal with constraints and an acceptance test before exporting.', 409);
+      }
+      const existing = this.#readTask(proposal.id, revision);
+      if (existing) return existing;
+      const task = {
+        projectId, proposalId: proposal.id, revision, title, scope, cost, ...requirements,
+        decision: approved.decision,
+        evidence: evidence.map(({ source, sourceId }) => ({ source, sourceId })),
+        exportedAt: new Date().toISOString(),
+      };
+      this.#database.prepare('INSERT INTO approved_tasks (proposal_id, revision, task) VALUES (?, ?, ?)')
+        .run(proposal.id, revision, JSON.stringify(task));
+      return task;
+    });
+  }
+
+  #readSimulatedOutcome(proposalId, revision) {
+    const row = this.#database.prepare(`
+      SELECT result FROM simulated_task_outcomes WHERE proposal_id = ? AND revision = ?
+    `).get(proposalId, revision);
+    return row && JSON.parse(row.result);
+  }
+
+  showSimulatedOutcome(projectId, proposalId, revision) {
+    const task = this.showTask(projectId, proposalId, revision);
+    const outcome = this.#readSimulatedOutcome(task.proposalId, task.revision);
+    if (!outcome) throw new ReviewError('No simulated outcome recorded for this task', 404);
+    return { task, outcome };
+  }
+
+  recordSimulatedOutcome(projectId, proposalId, revision, input) {
+    const observed = requiredText(input?.observed, 'Observed result');
+    const verdict = requiredText(input?.verdict, 'Director verdict');
+    const reason = requiredText(input?.reason, 'Director reason');
+    if (!['keep', 'revise', 'reject'].includes(verdict)) {
+      throw new ReviewError('Director verdict must be keep, revise or reject');
+    }
+    return transaction(this.#database, () => {
+      const task = this.showTask(projectId, proposalId, revision);
+      const existing = this.#readSimulatedOutcome(task.proposalId, task.revision);
+      if (existing) {
+        if (existing.observed !== observed || existing.verdict !== verdict || existing.reason !== reason) {
+          throw new ReviewError('This task already has a different simulated outcome', 409);
+        }
+        return { task, outcome: existing };
+      }
+      const outcome = { kind: 'simulated', observed, verdict, reason, recordedAt: new Date().toISOString() };
+      this.#database.prepare('INSERT INTO simulated_task_outcomes (proposal_id, revision, result) VALUES (?, ?, ?)')
+        .run(task.proposalId, task.revision, JSON.stringify(outcome));
+      return { task, outcome };
+    });
   }
 
   projectReviewStatus(projectId) {
