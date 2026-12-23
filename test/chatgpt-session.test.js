@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { connectChatGPT } from '../src/messaging/chatgpt-sign-in.js';
-import { chatgptAccessToken, readCredential, writeCredential } from '../src/messaging/chatgpt-session.js';
+import { chatgptAccessToken, readCredential, withSessionLock, writeCredential } from '../src/messaging/chatgpt-session.js';
 
 const tokens = {
   access_token: 'fixture-access', refresh_token: 'fixture-refresh', id_token: 'fixture-identity',
@@ -69,4 +69,14 @@ test('renewal uses the registered client and saves the rotated token', async t =
   });
   assert.equal(result, tokens.access_token);
   assert.equal((await readCredential(directory, 'session.json')).refreshToken, tokens.refresh_token);
+});
+
+test('session operations exclude concurrent rotation and release the lock after failure', async t => {
+  const directory = await fixture(t);
+  await assert.rejects(withSessionLock(directory, async () => {
+    await assert.rejects(withSessionLock(directory, () => assert.fail('Overlapping session operation')),
+      /database is locked/);
+    throw new Error('Interrupted session operation');
+  }), /Interrupted session operation/);
+  assert.equal(await withSessionLock(directory, () => 'available'), 'available');
 });

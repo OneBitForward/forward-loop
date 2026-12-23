@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, open, rename, rm, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 export const issuer = 'https://auth.openai.com';
 export const resource = 'https://api.openai.com/v1';
@@ -46,12 +47,15 @@ export async function withSessionLock(directory, action) {
   } finally {
     await dir.close();
   }
-  const lock = join(directory, '.session-lock');
-  await mkdir(lock, { mode: 0o700 });
+  const path = join(directory, 'session-lock.sqlite');
+  const file = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
+  await file.close();
+  const lock = new DatabaseSync(path);
   try {
+    lock.exec('BEGIN IMMEDIATE');
     return await action();
   } finally {
-    await rmdir(lock);
+    lock.close();
   }
 }
 
