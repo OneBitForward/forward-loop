@@ -1,24 +1,49 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { conversationalReply } from '../src/messaging/codex-conversation.js';
+import { runCodexConversation } from '../src/messaging/codex-conversation.js';
 
-const stream = (...events) => events.map(event => JSON.stringify(event)).join('\n');
-const completed = { type: 'turn.completed' };
-const final = { type: 'item.completed', item: { type: 'agent_message', phase: 'final_answer', text: 'Ready.' } };
+const completed = {
+  type: 'response.completed',
+  response: {
+    status: 'completed',
+    output: [
+      { type: 'reasoning', summary: [{ text: 'Internal' }] },
+      { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'Ready.' }] },
+    ],
+  },
+};
 
-test('only the final conversational answer is returned', () => {
-  assert.equal(conversationalReply(stream(
-    { type: 'thread.started' },
-    { type: 'turn.started' },
-    { type: 'item.completed', item: { type: 'reasoning', text: 'Internal' } },
-    { type: 'item.completed', item: { type: 'agent_message', phase: 'commentary', text: 'Progress' } },
-    final, completed,
-  )), 'Ready.');
+function provider(events) {
+  return {
+    getAccessToken: async () => 'fixture-token',
+    fetcher: async (url, options) => {
+      assert.equal(options.redirect, 'error');
+      assert.equal(new Headers(options.headers).get('authorization'), 'Bearer fixture-token');
+      if (String(url).endsWith('/models')) {
+        return Response.json({ models: [
+          { slug: 'fixture-general', visibility: 'list' }, { slug: 'fixture-codex', visibility: 'list' },
+        ] });
+      }
+      assert.equal(url, 'https://api.openai.com/v1/responses');
+      assert.deepEqual(JSON.parse(options.body), {
+        model: 'fixture-codex', input: [{ role: 'user', content: 'Synthetic question' }],
+        store: false, stream: true,
+      });
+      return new Response(events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join(''), {
+        headers: { 'Content-Type': 'text/event-stream' },
+      });
+    },
+  };
+}
+
+test('ChatGPT plan inference uses a streamed text request and grants no tools', async () => {
+  assert.equal(await runCodexConversation('Synthetic question', provider([completed])), 'Ready.');
 });
 
-test('tool activity and interrupted responses are excluded from Telegram', () => {
-  assert.throws(() => conversationalReply(stream(
-    { type: 'item.started', item: { type: 'mcp_tool_call' } }, final, completed,
-  )), /unexpected conversation event/);
-  assert.throws(() => conversationalReply(stream(final)), /no final reply/);
+test('tool outputs and interrupted streams are rejected', async () => {
+  const output = [{ type: 'function_call' }, ...completed.response.output];
+  for (const events of [[{ ...completed, response: { ...completed.response, output } }], []]) {
+    await assert.rejects(runCodexConversation('Synthetic question', provider(events)),
+      /unexpected conversation item|did not complete/);
+  }
 });
