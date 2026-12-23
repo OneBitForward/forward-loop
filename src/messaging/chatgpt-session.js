@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -51,7 +51,7 @@ export async function withSessionLock(directory, action) {
   try {
     return await action();
   } finally {
-    await rm(lock, { force: true, recursive: true });
+    await rmdir(lock);
   }
 }
 

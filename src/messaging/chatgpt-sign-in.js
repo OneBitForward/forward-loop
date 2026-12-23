@@ -19,6 +19,7 @@ export async function connectChatGPT({
   directory = sessionDirectory,
   openBrowser,
   fetcher = fetch,
+  signal,
   verifyIdToken = (token, audience) => jwtVerify(token, jwks, {
     issuer, audience, algorithms: ['RS256'], requiredClaims: ['sub', 'exp', 'nonce'],
   }),
@@ -37,8 +38,9 @@ export async function connectChatGPT({
     let callback;
     const authorizing = new Promise(resolve => { callback = resolve; });
     const server = createServer((request, response) => {
-      const url = new URL(request.url, 'http://127.0.0.1');
-      if (request.method !== 'GET' || url.pathname !== callbackPath
+      const url = URL.parse(request.url, 'http://127.0.0.1');
+      if (request.method !== 'GET' || request.headers.host !== '127.0.0.1:' + server.address().port
+        || url?.pathname !== callbackPath
         || url.searchParams.get('state') !== state) {
         response.writeHead(400).end();
         return;
@@ -50,7 +52,9 @@ export async function connectChatGPT({
       callback(url.searchParams);
     });
     server.listen(0, '127.0.0.1');
-    const expire = setTimeout(() => callback(null), 300_000);
+    const cancel = () => callback(null);
+    const expire = setTimeout(cancel, 300_000);
+    signal?.addEventListener('abort', cancel, { once: true });
     try {
       await once(server, 'listening');
       const redirectUri = 'http://127.0.0.1:' + server.address().port + callbackPath;
@@ -63,6 +67,7 @@ export async function connectChatGPT({
         code_challenge_method: 'S256',
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
       });
+      signal?.throwIfAborted();
       await openBrowser(authorize.href);
       const params = await authorizing;
       if (!params || params.has('error') || !params.get('code')) {
@@ -82,10 +87,11 @@ export async function connectChatGPT({
         throw new Error('ChatGPT sign-in returned an unexpected account');
       }
       await writeCredential(directory, 'session.json', updateTokens({
-        clientId: issuedId, subject: payload.sub, idToken: tokens.id_token,
+        clientId: issuedId, subject: payload.sub,
       }, tokens));
     } finally {
       clearTimeout(expire);
+      signal?.removeEventListener('abort', cancel);
       server.close();
       server.closeAllConnections();
     }
@@ -93,9 +99,13 @@ export async function connectChatGPT({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const shutdown = new AbortController();
+  const stop = () => shutdown.abort();
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
   try {
     console.log('Continue with ChatGPT in your browser and approve Forward Loop.');
-    await connectChatGPT({ openBrowser: async url => {
+    await connectChatGPT({ signal: shutdown.signal, openBrowser: async url => {
       try {
         await promisify(execFile)('open', [url]);
       } catch {
@@ -106,5 +116,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } catch {
     console.error('ChatGPT sign-in did not complete. Retry with npm run telegram:chatgpt.');
     process.exitCode = 1;
+  } finally {
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
   }
 }
