@@ -22,6 +22,26 @@ The Director narrows the fix to the time picker and approves the new revision. D
 
 [Implementation backlog and acceptance checks](docs/implementation-backlog.md) · [Local models and messaging](docs/local-model-and-communication.md)
 
+## Set up a coding agent on another machine
+
+Clone this repository and use the Node version in `.nvmrc`. Install [Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/get-started) for the coding agent you choose. Its skills are installed in the agent's user directory. Use one coding agent at a time.
+
+For Codex CLI:
+
+```sh
+codex plugin marketplace add GoogleChrome/modern-web-guidance
+codex plugin add modern-web-guidance@googlechrome
+```
+
+For Claude Code:
+
+```sh
+claude plugin marketplace add GoogleChrome/modern-web-guidance
+claude plugin install modern-web-guidance@googlechrome
+```
+
+`AGENTS.md` records the browser target and working agreements. `CLAUDE.md` points Claude Code to those same instructions. The guidance's CLI requires Node 22 or newer and is available through `npx modern-web-guidance@latest` for searches and scans. Reinstall the plugin for each agent on a new machine. Keep credentials and local databases outside Git.
+
 ## Run the evidence store
 
 Use the Node version in `.nvmrc` (`nvm use`). The store uses Node’s built-in SQLite module.
