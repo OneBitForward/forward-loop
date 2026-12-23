@@ -4,7 +4,7 @@ H01–H04 are implemented. H05 has a local evaluator. H06–H08 have a local out
 
 ## Immediate priority
 
-Verify remote Codex conversation through the paired Telegram chat. Evaluate local models separately for bounded routine tasks. Keep proposal changes and approvals in the authenticated dashboard. Continue with H09 private access and identity separation after the pilot checks.
+Verify remote Codex conversation through the paired Telegram chat. Evaluate local models separately for bounded routine tasks. Keep proposal changes and approvals in the authenticated dashboard. Continue with H09 private access and identity separation after the pilot checks. H10 has a [fixture-only scoped runner](scoped-worker.md) while live execution waits for worker isolation and enforceable metering.
 
 ## First local demonstration
 
