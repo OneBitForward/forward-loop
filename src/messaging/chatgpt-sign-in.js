@@ -35,8 +35,7 @@ export async function connectChatGPT({
     const nonce = randomValue();
     const verifier = randomValue();
     const clientId = saved?.clientId ?? dynamicClient;
-    let callback;
-    const authorizing = new Promise(resolve => { callback = resolve; });
+    const { promise: authorizing, resolve: callback } = Promise.withResolvers();
     const server = createServer((request, response) => {
       const url = URL.parse(request.url, 'http://127.0.0.1');
       if (request.method !== 'GET' || request.headers.host !== '127.0.0.1:' + server.address().port
