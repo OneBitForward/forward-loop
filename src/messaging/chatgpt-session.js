@@ -50,11 +50,15 @@ export async function withSessionLock(directory, action) {
     await dir.close();
   }
   const path = join(directory, 'session-lock.sqlite');
-  const file = await open(path, constants.O_WRONLY | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
-  await file.close();
+  try {
+    const file = await open(path, 'wx', 0o600);
+    await file.close();
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
   const lock = new DatabaseSync(path);
   try {
-    lock.exec('BEGIN IMMEDIATE');
+    lock.exec('CREATE TABLE IF NOT EXISTS session_lock (id INTEGER PRIMARY KEY); BEGIN IMMEDIATE;');
     return await action();
   } finally {
     lock.close();

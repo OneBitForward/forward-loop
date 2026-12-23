@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -101,4 +103,29 @@ test('reauthorization preserves an existing registration when the identity diffe
     verifyIdToken: async () => ({ payload: { sub: 'different-account', nonce } }),
   }), /unexpected account/);
   assert.deepEqual(await readCredential(directory, 'session.json'), existing);
+});
+
+test('session operations exclude another process and recover after abrupt exit', { timeout: 5000 }, async t => {
+  const directory = await fixture(t);
+  const sessionModule = new URL('../src/messaging/chatgpt-session.js', import.meta.url).href;
+  const holder = spawn(process.execPath, ['--input-type=module', '-e', `
+    import { once } from 'node:events';
+    import { withSessionLock } from ${JSON.stringify(sessionModule)};
+    await withSessionLock(process.argv[1], async () => {
+      const idle = once(process.stdin, 'end');
+      process.stdin.resume();
+      console.log('locked');
+      await idle;
+    });
+  `, directory], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const exited = once(holder, 'exit');
+  try {
+    assert.match((await once(holder.stdout, 'data'))[0].toString(), /locked/);
+    await assert.rejects(withSessionLock(directory, () => assert.fail('Overlapping session operation')),
+      /database is locked/);
+  } finally {
+    holder.kill('SIGKILL');
+    await exited;
+  }
+  assert.equal(await withSessionLock(directory, () => 'available'), 'available');
 });
