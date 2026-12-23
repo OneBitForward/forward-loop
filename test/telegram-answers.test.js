@@ -86,10 +86,12 @@ test('plan limits route the same bounded context to labeled local inference', as
 });
 
 test('other Codex failures do not route through the local model', async () => {
+  let fallbackCalls = 0;
   const ask = createTelegramAnswer({
     loadContext: async () => [],
     converse: async () => { throw new Error('Temporary inference failure'); },
-    fallback: () => assert.fail('Unexpected local inference'),
+    fallback: () => { fallbackCalls++; },
   });
   assert.match((await ask({ question: 'Help', status, history: [] })).text, /Codex could not answer/);
+  assert.equal(fallbackCalls, 0);
 });
