@@ -15,6 +15,8 @@ function isLocalModel(entry) {
     && !/(^|[:/-])cloud($|[:/-])/i.test(entry.name);
 }
 
+const coderProfile = /^qwen3-coder:30b(?:-(?:64|128|256)k)?$/;
+
 export const questionLimit = 4000;
 
 export function createLocalChat(send = ollamaRequest) {
@@ -51,7 +53,7 @@ export function createLocalChat(send = ollamaRequest) {
               model, stream: false, keep_alive: 0,
               // Keep reasoning in Ollama's separate field for this model.
               think: model === 'qwen3:4b',
-              options: { num_ctx: 8192, num_predict: 1024 },
+              options: { num_predict: 1024, ...(coderProfile.test(model) ? {} : { num_ctx: 8192 }) },
               messages: [{ role: 'user', content: question }],
             },
           });
