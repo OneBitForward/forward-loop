@@ -1,10 +1,10 @@
 # Forward Loop implementation backlog
 
-H01–H04 are implemented. H05 has a local evaluator. H06–H08 have a local outbox and a paired Telegram pilot cycle. Live Telegram delivery passed for a paired chat. Telegram project answers use local Qwen3 Coder 30B when available. See the [pilot and dashboard commands](../README.md).
+H01–H04 are implemented. H05 has a local evaluator. H06–H08 have a local outbox and a paired Telegram pilot cycle. Live Telegram delivery passed for a paired chat. The Telegram conversation routes project questions to Codex. See the [pilot and dashboard commands](../README.md).
 
 ## Immediate priority
 
-Verify the continuous Telegram worker on the Mac Studio and evaluate local model answers against the recorded project context. Keep proposal changes and approvals in the authenticated dashboard. Continue with H09 private access and identity separation after the pilot checks.
+Verify remote Codex conversation through the paired Telegram chat. Evaluate local models separately for bounded routine tasks. Keep proposal changes and approvals in the authenticated dashboard. Continue with H09 private access and identity separation after the pilot checks.
 
 ## First local demonstration
 

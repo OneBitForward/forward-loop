@@ -6,6 +6,6 @@ The first pilot uses synthetic Reminders evidence. Forward Loop can record evide
 
 The dashboard includes a design guide and a page for asking locally installed Ollama models. Telegram is paired to the Product Director's private chat. /status returns recorded project counts. /note saves text locally for review. Decisions and approvals use the dashboard.
 
-Qwen3 Coder 30B is the preferred interactive Telegram model. Automatic digests use recorded fields. Qwen3 8B passed two of four cited-digest cases and remains under evaluation for automated summaries.
+Codex is the Director’s remote conversation partner through Telegram. The local Qwen3 Coder 30B model is a candidate for bounded routine work that meets the same quality bar. Automatic digests use recorded fields. Qwen3 8B passed two of four cited-digest cases and remains under evaluation for automated summaries.
 
 Use the backlog for planned work and the messaging guide for operational details.
