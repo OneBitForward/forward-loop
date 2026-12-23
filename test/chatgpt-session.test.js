@@ -80,3 +80,25 @@ test('session operations exclude concurrent rotation and release the lock after 
   }), /Interrupted session operation/);
   assert.equal(await withSessionLock(directory, () => 'available'), 'available');
 });
+
+test('reauthorization preserves an existing registration when the identity differs', async t => {
+  const directory = await fixture(t);
+  const existing = { clientId: 'oaiapp_fixture', subject: 'account', expiresAt: 0 };
+  await writeCredential(directory, 'session.json', existing);
+  let nonce;
+  await assert.rejects(connectChatGPT({
+    directory,
+    openBrowser: async url => {
+      const request = new URL(url).searchParams;
+      assert.equal(request.get('client_id'), existing.clientId);
+      assert.equal(request.has('agent_name_hint'), false);
+      nonce = request.get('nonce');
+      const callback = new URL(request.get('redirect_uri'));
+      callback.search = new URLSearchParams({ code: 'code', state: request.get('state') });
+      assert.equal((await fetch(callback)).status, 200);
+    },
+    fetcher: async () => Response.json(tokens),
+    verifyIdToken: async () => ({ payload: { sub: 'different-account', nonce } }),
+  }), /unexpected account/);
+  assert.deepEqual(await readCredential(directory, 'session.json'), existing);
+});

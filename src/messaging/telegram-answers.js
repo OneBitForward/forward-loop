@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { runCodexConversation } from './codex-conversation.js';
+import { ChatGPTUsagePaused, runCodexConversation } from './codex-conversation.js';
+
+import { ChatGPTSignInRequired } from './chatgpt-session.js';
 
 const sources = [
   ['Work context', '../../docs/work-context.md'],
@@ -35,7 +37,13 @@ export function createTelegramAnswer({ converse = runCodexConversation, loadCont
       const limited = characters.length > 3300;
       const answer = characters.slice(0, 3300).join('');
       return { answer, text: `${answer}${limited ? '\n\n[Response limit reached.]' : ''}\n\nCodex · Forward Loop` };
-    } catch {
+    } catch (error) {
+      if (error instanceof ChatGPTSignInRequired) {
+        return { text: 'Forward Loop needs a ChatGPT sign-in on the Mac. /status and /note are available.' };
+      }
+      if (error instanceof ChatGPTUsagePaused) {
+        return { text: 'Forward Loop has reached a ChatGPT usage limit. See https://chatgpt.com/settings/usage. /status and /note are available.' };
+      }
       return { text: 'Codex could not answer right now. /status shows the recorded project status, and /note saves a question or instruction for review.' };
     }
   };

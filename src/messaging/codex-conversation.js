@@ -1,5 +1,18 @@
 import OpenAI from 'openai';
-import { chatgptAccessToken, resource } from './chatgpt-session.js';
+import { chatgptAccessToken, ChatGPTSignInRequired, resource } from './chatgpt-session.js';
+
+export class ChatGPTUsagePaused extends Error {}
+
+let pausedUntil = 0;
+
+function checkProviderError(code, status) {
+  if (status === 401) throw new ChatGPTSignInRequired();
+  if (code === 'subscription_sharing_usage_limit_exceeded') {
+    // Limit calls while the provider is rejecting them, regardless of the account's reset time.
+    pausedUntil = Date.now() + 5 * 60_000;
+    throw new ChatGPTUsagePaused();
+  }
+}
 
 function conversationalReply(response) {
   if (response?.status !== 'completed' || !Array.isArray(response.output)) {
@@ -25,13 +38,18 @@ function conversationalReply(response) {
 export async function runCodexConversation(prompt, {
   getAccessToken = chatgptAccessToken, fetcher = fetch,
 } = {}) {
+  if (Date.now() < pausedUntil) throw new ChatGPTUsagePaused();
   const token = await getAccessToken();
   const catalog = await fetcher(resource + '/models', {
     headers: { Authorization: 'Bearer ' + token },
     redirect: 'error',
     signal: AbortSignal.timeout(10_000),
   });
-  if (!catalog.ok) throw new Error('ChatGPT models are unavailable');
+  if (!catalog.ok) {
+    const body = await catalog.json().catch(() => null);
+    checkProviderError(body?.error?.code, catalog.status);
+    throw new Error('ChatGPT models are unavailable');
+  }
   const models = (await catalog.json()).models?.filter(model => model.visibility === 'list') ?? [];
   const model = models.find(candidate => /codex/i.test(candidate.slug)) ?? models[0];
   if (!model?.slug) throw new Error('ChatGPT has no available conversation model');
@@ -40,15 +58,23 @@ export async function runCodexConversation(prompt, {
     apiKey: token, baseURL: resource, maxRetries: 0, timeout: 90_000, logLevel: 'off',
     fetch: (url, options) => fetcher(url, { ...options, redirect: 'error' }),
   });
-  const stream = await client.responses.create({
-    model: model.slug,
-    input: [{ role: 'user', content: prompt }],
-    store: false,
-    stream: true,
-  }, { signal: AbortSignal.timeout(90_000) });
-  for await (const event of stream) {
-    if (event.type === 'response.completed') return conversationalReply(event.response);
-    if (['response.failed', 'response.incomplete', 'error'].includes(event.type)) break;
+  try {
+    const stream = await client.responses.create({
+      model: model.slug,
+      input: [{ role: 'user', content: prompt }],
+      store: false,
+      stream: true,
+    }, { signal: AbortSignal.timeout(90_000) });
+    for await (const event of stream) {
+      if (event.type === 'response.completed') return conversationalReply(event.response);
+      if (['response.failed', 'response.incomplete', 'error'].includes(event.type)) {
+        checkProviderError(event.response?.error?.code ?? event.code);
+        break;
+      }
+    }
+  } catch (error) {
+    checkProviderError(error.code, error.status);
+    throw error;
   }
   throw new Error('Codex did not complete its response');
 }

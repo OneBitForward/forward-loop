@@ -7,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite';
 
 export const issuer = 'https://auth.openai.com';
 export const resource = 'https://api.openai.com/v1';
+export class ChatGPTSignInRequired extends Error {}
+
 export const sessionDirectory = join(homedir(), '.config', 'forward-loop', 'telegram-chatgpt');
 
 export async function readCredential(directory, name) {
@@ -66,7 +68,15 @@ export async function exchangeChatGPTToken(parameters, fetcher = fetch) {
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new Error('ChatGPT authorization was unsuccessful');
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const code = body?.error?.code ?? body?.error;
+    if (['invalid_grant', 'invalid_refresh_token', 'token_expired', 'refresh_token_expired',
+      'refresh_token_invalidated', 'refresh_token_reused'].includes(code)) {
+      throw new ChatGPTSignInRequired();
+    }
+    throw new Error('ChatGPT authorization was unsuccessful');
+  }
   return response.json();
 }
 
@@ -87,11 +97,11 @@ export function updateTokens(session, response) {
 
 export async function chatgptAccessToken({ directory = sessionDirectory, fetcher = fetch } = {}) {
   const session = await readCredential(directory, 'session.json');
-  if (!session) throw new Error('Run npm run telegram:chatgpt to connect a ChatGPT account');
+  if (!session) throw new ChatGPTSignInRequired();
   if (session.expiresAt > Date.now() + 60_000) return session.accessToken;
   return withSessionLock(directory, async () => {
     const current = await readCredential(directory, 'session.json');
-    if (!current) throw new Error('ChatGPT session was removed');
+    if (!current) throw new ChatGPTSignInRequired();
     if (current.expiresAt > Date.now() + 60_000) return current.accessToken;
     const tokens = await exchangeChatGPTToken({
       grant_type: 'refresh_token', client_id: current.clientId, refresh_token: current.refreshToken,

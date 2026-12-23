@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runCodexConversation } from '../src/messaging/codex-conversation.js';
+import { ChatGPTUsagePaused, runCodexConversation } from '../src/messaging/codex-conversation.js';
 
 const completed = {
   type: 'response.completed',
@@ -46,4 +46,15 @@ test('tool outputs and interrupted streams are rejected', async () => {
     await assert.rejects(runCodexConversation('Synthetic question', provider(events)),
       /unexpected conversation item|did not complete/);
   }
+});
+
+test('a streamed plan limit pauses further requests to ChatGPT', async () => {
+  const events = [{ type: 'response.failed', response: {
+    error: { code: 'subscription_sharing_usage_limit_exceeded' },
+  } }];
+  await assert.rejects(runCodexConversation('Synthetic question', provider(events)),
+    ChatGPTUsagePaused);
+  await assert.rejects(runCodexConversation('Synthetic question', {
+    getAccessToken: () => assert.fail('Paused provider was contacted'),
+  }), ChatGPTUsagePaused);
 });
