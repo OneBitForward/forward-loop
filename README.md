@@ -24,7 +24,7 @@ The Director narrows the fix to the time picker and approves the new revision. D
 
 ## Set up a coding agent on another machine
 
-Clone this repository and use the Node version in `.nvmrc`. Install [Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/get-started) for the coding agent you choose. Its skills are installed in the agent's user directory. Use one coding agent at a time.
+Clone this repository, use the Node version in `.nvmrc`, and run `npm ci` to install its dependencies. Install [Chrome Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance/get-started) for the coding agent you choose. Its skills are installed in the agent's user directory. Use one coding agent at a time.
 
 For Codex CLI:
 
