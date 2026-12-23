@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ChatGPTUsagePaused } from '../src/messaging/codex-conversation.js';
 import { createTelegramAnswer } from '../src/messaging/telegram-answers.js';
 import { telegramCycle } from '../src/messaging/telegram-cycle.js';
 import { TelegramJournal } from '../src/messaging/telegram-journal.js';
@@ -64,4 +65,33 @@ test('paired questions get one reply and provide context for follow-ups without 
   assert.deepEqual(questions.map(({ status }) => status.pending), [2, 5]);
   assert.equal(sent.length, 2);
   assert.ok(sent.every(item => item.chatId === 123));
+});
+
+
+test('plan limits route the same bounded context to labeled local inference', async () => {
+  let received;
+  const ask = createTelegramAnswer({
+    loadContext: async () => [{ name: 'Backlog', text: 'Use synthetic inputs first.' }],
+    converse: async () => { throw new ChatGPTUsagePaused(); },
+    fallback: async prompt => {
+      received = JSON.parse(prompt);
+      return 'Use synthetic inputs first [Backlog].';
+    },
+  });
+  const reply = await ask({ question: 'What is next?', status, history: [] });
+  assert.equal(received.question, 'What is next?');
+  assert.deepEqual(received.status, status);
+  assert.match(reply.text, /Local Qwen3 Coder 30B · ChatGPT plan limit/);
+  assert.equal(reply.answer, 'Use synthetic inputs first [Backlog].');
+});
+
+test('other Codex failures do not route through the local model', async () => {
+  let fallbackCalls = 0;
+  const ask = createTelegramAnswer({
+    loadContext: async () => [],
+    converse: async () => { throw new Error('Temporary inference failure'); },
+    fallback: () => { fallbackCalls++; },
+  });
+  assert.match((await ask({ question: 'Help', status, history: [] })).text, /Codex could not answer/);
+  assert.equal(fallbackCalls, 0);
 });
