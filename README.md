@@ -96,6 +96,8 @@ Record the synthetic replay and Product Director verdict with `record-simulated-
 
 ## Open the review dashboard
 
+For private phone access, see [Tailscale dashboard setup](docs/private-dashboard-access.md).
+
 After creating a proposal, run `npm start -- .local/pilot.sqlite` and open [the local inbox](http://127.0.0.1:4317/). The dashboard uses the same proposal history as the CLI. Select a proposal to inspect its evidence, compare revisions or record a decision. Use synthetic data with this loopback-only pilot.
 
 Open [Local models](http://127.0.0.1:4317/local-models) to choose an installed Ollama model and send a question. Start Ollama on loopback with `OLLAMA_NO_CLOUD=1`. Forward Loop sends each question independently and keeps no chat history. [Ollama local mode](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)

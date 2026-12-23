@@ -85,13 +85,19 @@ async function showLocalChat(chat, request, response, origin) {
   }
 }
 
-export function createReviewServer(store, { chat = createLocalChat() } = {}) {
+export function createReviewServer(store, { chat = createLocalChat(), remoteAccess } = {}) {
   return createServer(async (request, response) => {
-    const host = `127.0.0.1:${request.socket.localPort}`;
-    const origin = `http://${host}`;
+    const localHost = `127.0.0.1:${request.socket.localPort}`;
+    const remote = remoteAccess && request.headers.host === remoteAccess.host;
+    const host = remote ? remoteAccess.host : localHost;
+    const origin = `${remote ? 'https' : 'http'}://${host}`;
     let proposal;
     try {
-      if (request.headers.host !== host) throw new ReviewError('Use the local review URL.', 403);
+      if (request.headers.host !== host) throw new ReviewError('Use the review URL.', 403);
+      if (remote && (request.socket.remoteAddress !== '127.0.0.1'
+        || request.headers['tailscale-user-login'] !== remoteAccess.directorLogin)) {
+        throw new ReviewError('Director access required.', 403);
+      }
       if (request.method === 'GET' && request.url === '/review.css') {
         return reply(response, 200, stylesheet, 'text/css; charset=utf-8');
       }
