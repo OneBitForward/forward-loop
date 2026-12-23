@@ -222,3 +222,11 @@ form label:not(:first-child), .sample-fields label:not(:first-child), .refine fo
 .local-chat > .meta { margin-block-end: var(--space-5); }
 .chat-answer { margin-block-end: var(--space-4); }
 .chat-answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@supports (field-sizing: content) {
+  .chat-form textarea {
+    field-sizing: content;
+    min-block-size: 4lh;
+    max-block-size: 12lh;
+  }
+}
