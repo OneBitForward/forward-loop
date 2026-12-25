@@ -286,3 +286,33 @@ test('local model failures preserve the question and release the generation slot
   assert.equal(recovered.status, 200);
   assert.match(await recovered.text(), /chat-answer-text">4/);
 });
+
+test('private proxy access requires the Director identity and public HTTPS origin', async context => {
+  const { origin, path } = await startReview(context, {
+    remoteAccess: { host: 'factory.example.ts.net', directorLogin: 'director@example.test' },
+  });
+  const proxyRequest = (route, headers, body) => new Promise((resolve, reject) => {
+    const call = request(origin + route, {
+      method: body ? 'POST' : 'GET',
+      headers: { Host: 'factory.example.ts.net', ...headers },
+    }, response => {
+      response.resume();
+      response.on('end', () => resolve(response.statusCode));
+    });
+    call.on('error', reject);
+    call.end(body);
+  });
+  assert.equal(await proxyRequest('/', {}), 403);
+  assert.equal(await proxyRequest('/', { 'Tailscale-User-Login': 'other@example.test' }), 403);
+  const identity = { 'Tailscale-User-Login': 'director@example.test' };
+  assert.equal(await proxyRequest('/', identity), 200);
+  const form = new URLSearchParams({ revision: '1', outcome: 'declined', reason: 'More data needed' });
+  assert.equal(await proxyRequest(path + '/decision', {
+    ...identity, Origin: 'http://factory.example.ts.net',
+    'Content-Type': 'application/x-www-form-urlencoded',
+  }, form.toString()), 403);
+  assert.equal(await proxyRequest(path + '/decision', {
+    ...identity, Origin: 'https://factory.example.ts.net',
+    'Content-Type': 'application/x-www-form-urlencoded',
+  }, form.toString()), 303);
+});
