@@ -1,20 +1,24 @@
 {
   "name": "forward-loop",
-  "private": true,
-  "type": "module",
+  "version": "1.0.0",
+  "description": "Forward Loop Project with CVE Monitoring",
+  "main": "index.js",
   "scripts": {
-    "test": "node --test",
-    "evaluate:digests": "node src/local-model/run-digest-evaluation.js",
-    "evaluate:local": "node src/local-model/run-evaluation.js",
-    "telegram:pair": "node src/messaging/preview-pairing.js",
-    "telegram:notes": "node src/messaging/list-telegram-notes.js",
-    "telegram:watch": "node src/messaging/run-telegram.js --watch",
-    "telegram:once": "node src/messaging/run-telegram.js",
-    "start": "node src/review/start.js",
-    "telegram:chatgpt": "node src/messaging/chatgpt-sign-in.js"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "python3 src/cve_monitoring/dashboard.py",
+    "scan": "python3 src/cve_monitoring/scan.py",
+    "fix": "python3 src/cve_monitoring/fix_agent.py",
+    "setup": "chmod +x scripts/setup_cve_monitoring.sh && ./scripts/setup_cve_monitoring.sh"
   },
+  "keywords": [
+    "cve",
+    "security",
+    "monitoring",
+    "forward-loop"
+  ],
+  "author": "Forward Loop Team",
+  "license": "MIT",
   "dependencies": {
-    "jose": "^6.3.1",
-    "openai": "^7.82.1"
+    "express": "^4.18.0"
   }
 }

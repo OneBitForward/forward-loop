@@ -1,0 +1,19 @@
+{
+  "cves": [
+    {
+      "id": "TEST-001",
+      "package": "test-package",
+      "version": "1.0.0",
+      "vulnerable_versions": "<2.0.0",
+      "severity": "medium",
+      "title": "Test Vulnerability",
+      "url": "https://example.com/test",
+      "recommendation": "Update to version 2.0.0",
+      "ignored": false,
+      "ignore_reason": "",
+      "timestamp": "2026-12-24T08:15:28.275324",
+      "status": "active"
+    }
+  ],
+  "last_scan": "2026-12-24T08:15:28.275330"
+}
